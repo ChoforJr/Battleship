@@ -1,46 +1,167 @@
-# battleship
+# Battleship Game
 
-Battleship - TOP Project
+A fully functional implementation of the classic Battleship game built as part of [The Odin Project](https://www.theodinproject.com/) curriculum. Play against the computer with a strategic ship placement and attack system.
 
-It’s time to really flex your muscles. Test Driven Development (TDD) can certainly feel uncomfortable at first, but becomes more natural with practice. We’re going to implement the classic game ‘Battleship’. If you’ve never played it, or need a refresher, you can read about Battleship’s rules and you can play an online version of Battleship.
+## Table of Contents
 
-Since we’re doing TDD, it’s important that you don’t get overwhelmed. Take it one step at a time. Write a test, then make it pass.
+- [Overview](#overview)
+- [Features](#features)
+- [Getting Started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Development](#development)
+- [Usage](#usage)
+- [Project Structure](#project-structure)
+- [Technologies Used](#technologies-used)
+- [Testing](#testing)
+- [Author](#author)
 
-We have not yet discussed testing the appearance of a webpage, which requires a separate set of tools and is outside the scope of this unit, but this is something we will cover later in the curriculum. Therefore, you should not test the DOM for this assignment. Instead, do your best to isolate every bit of application functionality from the actual DOM manipulation bits.
+## Overview
 
-Assignment
----Remember that Jest does not have built-in stable support for ESM. Refer back to Jest’s instructions for “Using Babel” from the Testing Practice project to make it compatible with your ESM source code. You do not need to do the steps in “Making your Babel config jest-aware”, nor do you need to do the steps in the “Using webpack” section, as we are not testing bundled code or assets/CSS etc.
+Battleship is a strategy-based naval combat game where players place their ships on a grid and take turns attacking opponent coordinates. This implementation features both manual and random ship placement options and includes AI opponent logic.
 
-1. Begin your app by creating the Ship class/factory (your choice).
-   1. Your ‘ships’ will be objects that include their length, the number of times they’ve been hit and whether or not they’ve been sunk.
-   2. REMEMBER you only have to test your object’s public interface. Only methods or properties that are used outside of your ‘ship’ object need unit tests.
-   3. Ships should have a hit() function that increases the number of ‘hits’ in your ship.
-   4. isSunk() should be a function that calculates whether a ship is considered sunk based on its length and the number of hits it has received.
-2. Create a Gameboard class/factory.
-   1. Note that we have not yet created any User Interface. We should know our code is coming together by running the tests. You shouldn’t be relying on console.log or DOM methods to make sure your code is doing what you expect it to.
-   2. Gameboards should be able to place ships at specific coordinates by calling the ship factory or class.
-   3. Gameboards should have a receiveAttack function that takes a pair of coordinates, determines whether or not the attack hit a ship and then sends the ‘hit’ function to the correct ship, or records the coordinates of the missed shot.
-   4. Gameboards should keep track of missed attacks so they can display them properly.
-   5. Gameboards should be able to report whether or not all of their ships have been sunk.
-3. Create a Player class/factory.
-   1. There will be two types of players in the game, ‘real’ players and ‘computer’ players.
-   2. Each player object should contain its own gameboard.
-4. Import your classes/factories into another file, and drive the game using event listeners to interact with your objects. Create a module that helps you manage actions that should happen in the DOM.
-   1. At this point it is appropriate to begin crafting your User Interface.
-   2. Set up a new game by creating Players. For now just populate each player’s Gameboard with predetermined coordinates. You are going to implement a system for allowing players to place their ships later.
-   3. We’ll leave the HTML implementation up to you for now, but you should display both the player’s boards and render them using information from the Gameboard class/factory.
-      -- You’ll need methods to render each player’s Gameboard, so put them in an appropriate module.
-   4. Your event listeners should step through the game turn by turn using only methods from other objects. If at any point you are tempted to write a new function, step back and figure out which class or module that function should belong to.
-   5. For attacks, let the user click on a coordinate in the enemy Gameboard. Send the user input to methods on your objects, and re-render the boards to display the new information.
-      -- Players should take turns playing the game by attacking the enemy Gameboard. If you feel the need to keep track of the current player’s turn, it’s appropriate to manage that in this module, instead of another mentioned object.
-      -- The game is played against the computer, so make the ‘computer’ players capable of making random plays. The computer does not have to be smart, but it should know whether or not a given move is legal (i.e. it shouldn’t shoot the same coordinate twice).
-   6. Create conditions so that the game ends once one player’s ships have all been sunk. This function is also appropriate for this module.
-5. Finish it up by implementing a system that allows players to place their ships. For example, you can let them type coordinates for each ship or have a button to cycle through random placements.
-   ---Extra credit
-   Make your battleship project more impressive by introducing any of these modifications.
+## Features
 
-6. Implement drag and drop to allow players to place their ships.
-7. Create a 2-player option that lets users take turns by passing the laptop back and forth, or by spinning the monitor around on a desktop. Implement a ‘pass device’ screen so that players don’t see each other’s boards!
-8. Polish the intelligence of the computer player by having it try adjacent slots after getting a ‘hit’.
+- ✨ **Two Ship Placement Modes**
 
-# Author : FORSAKANG CHOFOR JUNIOR
+  - Manual placement with coordinate selection
+  - Random automatic placement for quick setup
+
+- 🎮 **Interactive Gameplay**
+
+  - Player vs Computer battles
+  - Real-time game state updates
+  - Visual feedback for hits, misses, and sunk ships
+
+- 🤖 **Computer AI**
+
+  - Intelligent attack patterns
+  - Automatic ship placement
+  - Dynamic game difficulty
+
+- 🧪 **Comprehensive Testing**
+
+  - Unit tests for Ship and GameBoard logic
+  - Jest test suite
+
+- 📦 **Modern Build Setup**
+  - Webpack bundling with dev and production configurations
+  - Babel for ES6+ transpilation
+  - CSS and HTML loaders for asset management
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js (v14 or higher)
+- npm or yarn
+
+### Installation
+
+1. Clone the repository:
+
+```bash
+git clone https://github.com/ChoforJr/battleship.git
+cd battleship
+```
+
+2. Install dependencies:
+
+```bash
+npm install
+```
+
+### Development
+
+Start the development server with hot reload:
+
+```bash
+npm run dev
+```
+
+The game will be available at `http://localhost:8080` (or the port shown in your terminal).
+
+## Usage
+
+1. **Place Your Ships**
+
+   - Choose between manual or random placement
+   - Manual: Select coordinates and direction for each ship
+   - Random: Let the computer place ships automatically
+
+2. **Attack**
+
+   - Click on the computer board to attack coordinates
+   - View results in real-time
+
+3. **Win Condition**
+   - Sink all opponent ships before they sink yours
+   - Game state updates show current status
+
+## Project Structure
+
+```
+src/
+├── index.js                    # Main game controller
+├── gameBoard.js               # GameBoard factory with ship placement and attack logic
+├── ship.js                    # Ship factory with hit and sink detection
+├── createBoards.js            # Board DOM creation and rendering
+├── addplayerShipsManual.js    # Manual ship placement logic
+├── addPlayerShipsRandom.js    # Random ship placement logic
+├── addShipToCompBoard.js      # Computer board setup
+├── compAttackPlayer.js        # Computer attack logic
+├── style.css                  # Game styling
+├── template.html              # HTML template
+├── ship.test.js               # Ship unit tests
+└── gameBoard.test.js          # GameBoard unit tests
+```
+
+## Technologies Used
+
+- **Frontend**: HTML5, CSS3, Vanilla JavaScript (ES6+)
+- **Build Tools**: Webpack 5, Babel
+- **Testing**: Jest
+- **Code Quality**: ESLint, Prettier
+- **Development Server**: Webpack Dev Server
+
+## Testing
+
+Run the test suite:
+
+```bash
+npm test
+```
+
+Watch mode for continuous testing:
+
+```bash
+npm run watch
+```
+
+Tests cover:
+
+- Ship creation and hit detection
+- Ship sinking logic
+- GameBoard coordinate validation
+- Attack and hit/miss tracking
+
+## Building for Production
+
+Create an optimized production build:
+
+```bash
+npm run build
+```
+
+Deploy to GitHub Pages:
+
+```bash
+npm run deploy
+```
+
+## Author
+
+**FORSAKANG CHOFOR JUNIOR**
+
+- [GitHub](https://github.com/ChoforJr)
+- [LinkedIn](https://www.linkedin.com/in/choforforsakang/)
