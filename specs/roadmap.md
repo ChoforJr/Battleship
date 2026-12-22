@@ -1,0 +1,118 @@
+# Roadmap
+
+The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer, mobile UX, accessibility, and final quality gates. Complete each small phase before moving to the next.
+
+## Phase 1: Stabilize Core State
+
+- [ ] Replace text-based phase checks with explicit game-state constants.
+- [ ] Remove module-level mutable ship arrays from manual and random placement modules.
+- [ ] Extract shared direction, bounds, and coordinate helper constants.
+- [ ] Guard required DOM queries and invalid coordinate access.
+- [ ] Bound random-placement retries and add a defined fallback.
+
+**Exit check:** Placement and battle flows use explicit state, and tight layouts cannot hang placement.
+
+## Phase 2: Upgrade Computer AI
+
+- [ ] Create the `src/ai/` module structure.
+- [ ] Implement parity-based `chooseNextShot`.
+- [ ] Implement hit recording and adjacent target stacking in `recordShotResult`.
+- [ ] Rebuild target candidates from unsunk hits after a ship sinks.
+- [ ] Add deterministic tests for hunt, reversal, and adjacent ship recovery.
+
+**Exit check:** AI shots are deterministic in tests and correctly switch from hunt to target mode.
+
+## Phase 3: Add Optional AI Difficulty
+
+- [ ] Add a Casual/Tactical difficulty selector.
+- [ ] Mix random fallback shots with parity or heatmap weighting.
+- [ ] Verify difficulty behavior without changing the default single-player flow.
+
+**Exit check:** Difficulty changes AI behavior while invalid or repeated shots remain impossible.
+
+## Phase 4: Establish Pass-and-Play Data
+
+- [ ] Add a start-mode selector for computer or two-player pass-and-play.
+- [ ] Create isolated per-player board, ship, shot, and remaining-ship state.
+- [ ] Preserve the existing computer mode as the default flow.
+
+**Exit check:** Switching to pass-and-play creates complete independent player state.
+
+## Phase 5: Add Privacy Handoff
+
+- [ ] Add a privacy curtain between placement and battle turns.
+- [ ] Require an explicit handoff action before exposing the next player's board.
+- [ ] Prevent opponent fleet details from rendering outside the active player's view.
+
+**Exit check:** No opponent fleet state is visible before the pass-device handoff completes.
+
+## Phase 6: Complete Two-Player Placement
+
+- [ ] Add manual and random placement to both local players.
+- [ ] Add Clear Board and Rotate Ship controls.
+- [ ] Validate overlap, bounds, direction, and turn state for both boards.
+
+**Exit check:** Both players can configure a valid fleet and reach battle mode.
+
+## Phase 7: Add Pass-and-Play Battle Turns
+
+- [ ] Track shot history and remaining ship counts per player.
+- [ ] Insert privacy handoffs between battle attacks.
+- [ ] Cover pass-and-play turn transitions with deterministic tests.
+
+**Exit check:** A complete two-player match alternates turns and correctly determines the winner.
+
+## Phase 8: Make Boards Mobile-Responsive
+
+- [ ] Convert board sizing to CSS Grid with aspect-ratio constraints.
+- [ ] Use fluid cell sizing and prevent horizontal overflow at narrow widths.
+- [ ] Add compact HUD or drawer behavior for secondary status.
+- [ ] Include safe-area inset padding and mobile-friendly touch behavior.
+
+**Exit check:** Boards and controls are usable at 375x812 and 390x844.
+
+## Phase 9: Improve Touch Placement and Targeting
+
+- [ ] Replace hover-only previews with tap or drag selection.
+- [ ] Add explicit touch targeting confirmation.
+- [ ] Add a dedicated Rotate toggle.
+- [ ] Enforce 44px minimum interactive targets.
+
+**Exit check:** Placement and firing work reliably on touch emulation without accidental activation.
+
+## Phase 10: Add Keyboard and Screen-Reader Support
+
+- [ ] Navigate board cells with arrow keys.
+- [ ] Activate placement and attacks with Enter or Space.
+- [ ] Add descriptive board-cell and control aria-labels.
+- [ ] Verify focus visibility and meaningful status announcements.
+
+**Exit check:** Core placement and battle actions are operable with keyboard and assistive markup.
+
+## Phase 11: Add Feedback and Reset Polish
+
+- [ ] Add restrained hit, miss, and sunk animations.
+- [ ] Add muted-safe sound and haptic toggles.
+- [ ] Add a compact shot log.
+- [ ] Add rematch/reset cleanup for boards, timers, history, and AI state.
+
+**Exit check:** Feedback does not block play, and rematch returns to a fully clean state.
+
+## Phase 12: Complete Testing and Quality Gates
+
+- [ ] Isolate Jest fixtures in `beforeEach`.
+- [ ] Add deterministic AI, overlap, sink, and turn-transition tests.
+- [ ] Configure Jest or ESLint globals for test files.
+- [ ] Verify mobile layout and interactions at 375x812 and 390x844.
+- [ ] Run tests, build, lint, and formatting checks.
+
+**Exit check:** Automated tests and production build pass for the supported flows.
+
+## Optional Phase 13: Online Multiplayer
+
+- [ ] Define room creation and reconnect requirements.
+- [ ] Add WebSocket transport.
+- [ ] Implement server-authoritative ship and shot validation.
+- [ ] Add reconnect and room lifecycle handling.
+
+**Exit check:** Online mode is isolated behind an optional implementation and does not regress local play.
