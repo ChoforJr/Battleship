@@ -1,56 +1,76 @@
-//Begin your app by creating the gameBoard class/factory (your choice).
+import { beforeEach, describe, expect, test } from "@jest/globals";
 import { gameBoardFn } from "./gameBoard.js";
 import { ship } from "./ship.js";
-import { describe, expect, test } from "@jest/globals";
-const testFn = gameBoardFn();
-const patrolBoat1 = ship(2);
-const patrolBoat2 = ship(2);
-const patrolBoat3 = ship(2);
+
+let board;
+
+beforeEach(() => {
+  board = gameBoardFn();
+});
 
 describe("gameBoard", () => {
-  test("gameBoard example 1", () => {
-    expect(testFn.gameBoard.A[3]).toEqual(expect.any(Number));
+  test("creates an empty ten-by-ten board", () => {
+    expect(board.gameBoard.A[3]).toEqual(expect.any(Number));
+    expect(board.gameBoard.J[9]).toEqual(expect.any(Number));
   });
-  test("gameBoard example 2", () => {
-    testFn.addShip(patrolBoat1, "A", 3, "right");
-    expect(testFn.gameBoard.A[3]).toEqual(expect.any(Object));
+
+  test("places ships and rejects overlap without mutating state", () => {
+    const firstShip = ship(2, "Patrol Boat 1");
+    const overlappingShip = ship(2, "Patrol Boat 2");
+    expect(board.addShip(firstShip, "A", 3, "down")).toBe("Added");
+    expect(board.gameBoard.A[3]).toBe(firstShip);
+
+    expect(board.addShip(overlappingShip, "A", 4, "down")).toBe(
+      "Already Added",
+    );
+    expect(overlappingShip.notAdded).toBe(true);
+    expect(board.addedCoords).toEqual([
+      ["A", 3],
+      ["A", 4],
+    ]);
   });
-  test("gameBoard example 3", () => {
-    testFn.addShip(patrolBoat2, "B", 5, "right");
-    expect(testFn.gameBoard.B[5].hit()).toEqual(expect.any(Number));
-  });
-  test("gameBoard example 4", () => {
-    expect(testFn.gameBoard.C[5].hit()).toEqual(expect.any(Number));
-  });
-  test("gameBoard example 5", () => {
-    expect(patrolBoat2.isSunk()).toEqual(true);
-  });
-  test("gameBoard example 6", () => {
-    expect(testFn.receiveAttack("D", 4)).toEqual("miss");
-  });
-  test("gameBoard example 7", () => {
-    testFn.addShip(patrolBoat3, "G", 4, "up");
-    expect(testFn.receiveAttack("G", 4)).toEqual("hit");
-  });
-  test("gameBoard example 8", () => {
-    expect(testFn.receiveAttack("G", 4)).toEqual("Already visited");
-  });
-  test("gameBoard example 9", () => {
-    expect(testFn.receiveAttack("G", 3)).toEqual("hit");
-  });
-  test("gameBoard example 10", () => {
-    expect(testFn.anotherShipSunk.length).toEqual(1);
-  });
-  test("gameBoard example 11", () => {
-    expect(testFn.receiveAttack("Z", -3)).toEqual("Invalid Coordinates");
-  });
-  test("gameBoard example 12", () => {
-    expect(testFn.addShip(patrolBoat3, "A", 0, "up")).toEqual(
+
+  test("rejects malformed coordinates and directions without partial placement", () => {
+    const patrolBoat = ship(2, "Patrol Boat 1");
+
+    expect(board.addShip(patrolBoat, "Z", -3, "right")).toBe(
+      "Invalid Coordinates",
+    );
+    expect(board.addShip(patrolBoat, "A", "1x", "right")).toBe(
+      "Invalid Coordinates",
+    );
+    expect(board.addShip(patrolBoat, "A", 0, "diagonal")).toBe(
       "Invalid Direction",
     );
+    expect(board.addShip(patrolBoat, "A", 0, "up")).toBe("Invalid Direction");
+    expect(board.addedCoords).toEqual([]);
+    expect(board.recentlyAddedCoords).toEqual([]);
+    expect(patrolBoat.notAdded).toBe(true);
   });
-  test("gameBoard example 13", () => {
-    testFn.addShip(patrolBoat2, "E", 5, "down");
-    expect(testFn.receiveAttack("E", 5)).toEqual("hit");
+
+  test("normalizes numeric-string coordinates for placement and attacks", () => {
+    const patrolBoat = ship(2, "Patrol Boat 1");
+    expect(board.addShip(patrolBoat, "J", "8", "down")).toBe("Added");
+    expect(board.receiveAttack("J", "8")).toBe("hit");
+    expect(board.receiveAttack("J", 9)).toBe("hit");
+    expect(patrolBoat.isSunk()).toBe(true);
+    expect(board.anotherShipSunk).toHaveLength(1);
+  });
+
+  test("rejects invalid and repeated attacks without changing attack history", () => {
+    expect(board.receiveAttack("A", "2x")).toBe("Invalid Coordinates");
+    expect(board.receiveAttack("A", 10)).toBe("Invalid Coordinates");
+    expect(board.visitedCoord).toEqual([]);
+
+    expect(board.receiveAttack("D", 4)).toBe("miss");
+    expect(board.receiveAttack("D", "4")).toBe("Already visited");
+    expect(board.visitedCoord).toEqual([["D", 4]]);
+  });
+
+  test("does not allow a placed ship instance to be placed a second time", () => {
+    const patrolBoat = ship(2, "Patrol Boat 1");
+    expect(board.addShip(patrolBoat, "A", 0, "right")).toBe("Added");
+    expect(board.addShip(patrolBoat, "B", 0, "right")).toBe("Invalid Ship");
+    expect(board.addedCoords).toHaveLength(2);
   });
 });

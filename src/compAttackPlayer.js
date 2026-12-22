@@ -1,63 +1,49 @@
-const coord1 = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
-const coord2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+import { getUnvisitedCoordinates } from "./boardCoordinates.js";
+import { GAME_PHASES, GAME_TURNS, endGame, setGameTurn } from "./gameState.js";
+import { requireElement } from "./dom.js";
 
 export function compAttackPlayer(
   player,
   sunkShipCounterPl,
   gameState,
+  gameStatus,
   conditionSpace,
 ) {
-  let index2, index1, item;
-  const handleContentChange = (mutationsList) => {
-    console.log(mutationsList);
-    console.log("Text content of myDiv has changed.");
-    console.log("New content:", conditionSpace.textContent);
-    if (conditionSpace.textContent === "Computers' Turn") {
-      for (let i = 0; i <= 300; i++) {
-        index1 = Math.floor(Math.random() * coord1.length);
+  return function takeComputerTurn() {
+    if (
+      gameState.phase !== GAME_PHASES.BATTLE ||
+      gameState.turn !== GAME_TURNS.COMPUTER
+    ) {
+      return;
+    }
 
-        index2 = Math.floor(Math.random() * coord2.length);
+    const availableCoordinates = getUnvisitedCoordinates(player.visitedCoord);
+    if (availableCoordinates.length === 0) {
+      throw new Error("The computer has no available coordinates to attack.");
+    }
+    const [row, column] =
+      availableCoordinates[
+        Math.floor(Math.random() * availableCoordinates.length)
+      ];
+    const result = player.receiveAttack(row, column);
+    if (result !== "miss" && result !== "hit") {
+      throw new Error(`Unexpected computer attack result: ${result}`);
+    }
 
-        const result = player.receiveAttack(
-          `${coord1[index1]}`,
-          coord2[index2],
-        );
+    const cell = requireElement(`.${row}${column}player`);
+    cell.style.backgroundColor = result === "hit" ? "red" : "white";
 
-        if (result === "Invalid Coordinates" || result === "Already visited") {
-          continue;
-        }
-
-        console.log(`${coord1[index1]}`, coord2[index2]);
-
-        item = document.querySelector(
-          `.${coord1[index1]}${coord2[index2]}player`,
-        );
-
-        if (result === "miss") {
-          item.style.backgroundColor = "white";
-          conditionSpace.textContent = "Players' Turn";
-          return;
-        }
-
-        if (result === "hit") {
-          item.style.backgroundColor = "red";
-          sunkShipCounterPl.textContent = `${player.anotherShipSunk.length}`;
-          conditionSpace.textContent = "Players' Turn";
-          if (player.anotherShipSunk.length === 10) {
-            conditionSpace.textContent = "Computer is the Winner";
-            gameState.textContent = "GameOver Reload page to start new Game";
-          }
-          return;
-        }
+    if (result === "hit") {
+      sunkShipCounterPl.textContent = `${player.anotherShipSunk.length}`;
+      if (player.anotherShipSunk.length === 10) {
+        endGame(gameState);
+        conditionSpace.textContent = "Computer is the Winner";
+        gameStatus.textContent = "GameOver Reload page to start new Game";
+        return;
       }
     }
-  };
-  const observerConfig = {
-    childList: true, // Observe additions/removals of child nodes
-    characterData: true, // Observe changes to text content within the div
-    subtree: true, // Observe changes in the entire subtree of the div
-  };
-  const observer = new MutationObserver(handleContentChange);
 
-  observer.observe(conditionSpace, observerConfig);
+    setGameTurn(gameState, GAME_TURNS.PLAYER);
+    conditionSpace.textContent = "Players' Turn";
+  };
 }

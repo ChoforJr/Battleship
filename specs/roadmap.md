@@ -4,13 +4,13 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 1: Stabilize Core State
 
-- [ ] Replace text-based phase checks with explicit game-state constants.
-- [ ] Remove module-level mutable ship arrays from manual and random placement modules.
-- [ ] Extract shared direction, bounds, and coordinate helper constants.
-- [ ] Guard required DOM queries and invalid coordinate access.
-- [ ] Bound random-placement retries and add a defined fallback.
+- [x] Replace text-based phase checks with explicit game-state constants.
+- [x] Remove module-level mutable ship arrays from manual and random placement modules.
+- [x] Extract shared direction, bounds, and coordinate helper constants.
+- [x] Guard required DOM queries and invalid coordinate access.
+- [x] Bound random-placement retries and add a defined fallback.
 
-**Exit check:** Placement and battle flows use explicit state, and tight layouts cannot hang placement.
+**Exit check: Complete.** Placement and battle flows use explicit state, and tight layouts cannot hang placement.
 
 ## Phase 2: Upgrade Computer AI
 

@@ -1,44 +1,31 @@
-import { gameBoardFn } from "./gameBoard.js";
-import { ship } from "./ship.js";
-import { describe, expect, test } from "@jest/globals";
+import { beforeEach, describe, expect, test } from "@jest/globals";
 import { addShipToCompBoard } from "./addShipToCompBoard.js";
-const testFn = gameBoardFn();
+import { gameBoardFn } from "./gameBoard.js";
+import { createFleet } from "./fleet.js";
 
-const fleet = [
-  { name: "Carrier", length: 5, quantity: 1 },
-  { name: "Battleship", length: 4, quantity: 2 },
-  { name: "Destroyer", length: 3, quantity: 2 },
-  { name: "Submarine", length: 3, quantity: 1 },
-  { name: "Patrol Boat", length: 2, quantity: 4 },
-];
+let board;
+let fleet;
 
-const allShipComp = [];
-
-fleet.forEach((shipType) => {
-  for (let i = 0; i < shipType.quantity; i++) {
-    const newShip = ship(shipType.length, `${shipType.name} ${i + 1}`);
-    allShipComp.push(newShip);
-  }
+beforeEach(() => {
+  board = gameBoardFn();
+  fleet = createFleet();
 });
 
-describe("compGameBoard", () => {
-  test("compGameBoard example 1", () => {
-    addShipToCompBoard(testFn, allShipComp);
-    expect(testFn.addedCoords.length).toEqual(30);
+describe("addShipToCompBoard", () => {
+  test("places every computer ship without overlap", () => {
+    addShipToCompBoard(board, fleet);
+    expect(board.addedCoords).toHaveLength(30);
+    expect(
+      new Set(board.addedCoords.map(([row, column]) => `${row}${column}`)),
+    ).toHaveProperty("size", 30);
+    expect(fleet.every((fleetShip) => !fleetShip.notAdded)).toBe(true);
   });
-  // This is used to simply see if all the ships are added to the gameBoard, not for it to equal 30 (LOL)
-  // test("compGameBoard example 2", () => {
-  //   expect(testFn.gameBoard).toEqual(30);
-  // });
-  test("compGameBoard example 3", () => {
-    testFn.addedCoords.forEach((element) => {
-      testFn.receiveAttack(element[0], element[1]);
-      // console.log(testFn.currentCondition);
-    });
-    expect(testFn.visitedCondition.length).toEqual(30);
-  });
-  test("compGameBoard example 4", () => {
-    // console.log(testFn.anotherShipSunk);
-    expect(testFn.anotherShipSunk.length).toEqual(10);
+
+  test("records the sinking of all ships after all occupied cells are attacked", () => {
+    addShipToCompBoard(board, fleet);
+    board.addedCoords.forEach(([row, column]) =>
+      board.receiveAttack(row, column),
+    );
+    expect(board.anotherShipSunk).toHaveLength(10);
   });
 });

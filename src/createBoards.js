@@ -1,17 +1,25 @@
-const playerBoard = document.querySelector(".playerBoard");
-const computerBoard = document.querySelector(".computerBoard");
+import { BOARD_COLUMNS, BOARD_ROWS } from "./boardCoordinates.js";
+import { GAME_PHASES, GAME_TURNS, endGame, setGameTurn } from "./gameState.js";
+import { requireElement } from "./dom.js";
+
+function createCell(className) {
+  const button = document.createElement("button");
+  button.classList.add(className);
+  button.style.boxSizing = "border-box";
+  button.style.border = "1px solid black";
+  button.style.width = "38px";
+  button.style.height = "38px";
+  return button;
+}
 
 export function createPlayerBoard(gameBoard) {
-  let newBtn;
-  for (const key in gameBoard) {
-    for (const element of gameBoard[key]) {
-      newBtn = document.createElement("button");
-      newBtn.classList.add(`${key}${element}player`);
-      newBtn.style.boxSizing = "border-box";
-      newBtn.style.border = "1px solid black";
-      newBtn.style.width = `38px`;
-      newBtn.style.height = `38px`;
-      playerBoard.appendChild(newBtn);
+  const playerBoard = requireElement(".playerBoard");
+  for (const row of BOARD_ROWS) {
+    for (const column of BOARD_COLUMNS) {
+      if (!gameBoard[row] || gameBoard[row][column] === undefined) {
+        throw new Error(`Invalid player board cell: ${row}${column}`);
+      }
+      playerBoard.appendChild(createCell(`${row}${column}player`));
     }
   }
 }
@@ -20,44 +28,50 @@ export function createComputerBoard(
   computer,
   sunkShipCounterComp,
   gameState,
+  gameStatus,
   conditionSpace,
+  takeComputerTurn,
 ) {
-  let newBtn;
-  for (const key in computer.gameBoard) {
-    for (const element of computer.gameBoard[key]) {
-      newBtn = document.createElement("button");
-      newBtn.classList.add(`${key}${element}`);
-      newBtn.style.boxSizing = "border-box";
-      newBtn.style.border = "1px solid black";
-      newBtn.style.width = `38px`;
-      newBtn.style.height = `38px`;
-      newBtn.addEventListener("click", (event) => {
-        if (conditionSpace.textContent !== "Players' Turn") {
+  if (typeof takeComputerTurn !== "function") {
+    throw new TypeError("A computer-turn handler is required.");
+  }
+
+  const computerBoard = requireElement(".computerBoard");
+  for (const row of BOARD_ROWS) {
+    for (const column of BOARD_COLUMNS) {
+      const button = createCell(`${row}${column}`);
+      button.addEventListener("click", () => {
+        if (
+          gameState.phase !== GAME_PHASES.BATTLE ||
+          gameState.turn !== GAME_TURNS.PLAYER
+        ) {
           return;
         }
-        const result = computer.receiveAttack(`${key}`, element);
-        const item = event.currentTarget;
+
+        const result = computer.receiveAttack(row, column);
         if (result === "Invalid Coordinates" || result === "Already visited") {
           return;
         }
-        if (result === "miss") {
-          item.style.backgroundColor = "white";
-          conditionSpace.textContent = "Computers' Turn";
-          return;
+        if (result !== "miss" && result !== "hit") {
+          throw new Error(`Unexpected attack result: ${result}`);
         }
+
+        button.style.backgroundColor = result === "hit" ? "red" : "white";
         if (result === "hit") {
-          item.style.backgroundColor = "red";
           sunkShipCounterComp.textContent = `${computer.anotherShipSunk.length}`;
-          conditionSpace.textContent = "Computers' Turn";
           if (computer.anotherShipSunk.length === 10) {
+            endGame(gameState);
             conditionSpace.textContent = "Player is the Winner";
-            gameState.textContent = "GameOver Reload page to start new Game";
+            gameStatus.textContent = "GameOver Reload page to start new Game";
+            return;
           }
-          console.log(" Computers' hit");
-          return;
         }
+
+        setGameTurn(gameState, GAME_TURNS.COMPUTER);
+        conditionSpace.textContent = "Computers' Turn";
+        takeComputerTurn();
       });
-      computerBoard.appendChild(newBtn);
+      computerBoard.appendChild(button);
     }
   }
 }
