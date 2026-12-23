@@ -1,0 +1,302 @@
+import {
+  BOARD_COLUMNS,
+  BOARD_ROWS,
+  isValidCoordinate,
+  normalizeColumn,
+} from "../boardCoordinates.js";
+
+function normalizeCoordinate(coordinate) {
+  if (Array.isArray(coordinate)) {
+    return [coordinate[0], normalizeColumn(coordinate[1])];
+  }
+  if (coordinate && typeof coordinate === "object") {
+    return [
+      coordinate.row ?? coordinate.rowIndex,
+      normalizeColumn(coordinate.column ?? coordinate.col),
+    ];
+  }
+  return [undefined, NaN];
+}
+
+function normalizeVisitedCoordinates(visitedCoordinates) {
+  if (!Array.isArray(visitedCoordinates)) return [];
+  return visitedCoordinates
+    .map(normalizeCoordinate)
+    .filter(([row, column]) => isValidCoordinate(row, column));
+}
+
+function addUnique(coordinates, row, column) {
+  if (!isValidCoordinate(row, column)) return;
+  if (
+    coordinates.some(
+      ([existingRow, existingColumn]) =>
+        existingRow === row && existingColumn === column,
+    )
+  ) {
+    return;
+  }
+  coordinates.push([row, column]);
+}
+
+function getNeighbors(row, column) {
+  const rowIndex = BOARD_ROWS.indexOf(row);
+  return [
+    [row, column + 1],
+    [
+      rowIndex < BOARD_ROWS.length - 1 ? BOARD_ROWS[rowIndex + 1] : undefined,
+      column,
+    ],
+    [row, column - 1],
+    [rowIndex > 0 ? BOARD_ROWS[rowIndex - 1] : undefined, column],
+  ].filter(([neighborRow, neighborColumn]) =>
+    isValidCoordinate(neighborRow, neighborColumn),
+  );
+}
+
+export function createAIState(random = Math.random) {
+  const targetStack = [];
+  return {
+    visitedCoordinates: [],
+    unsunkHits: [],
+    targetCandidates: targetStack,
+    targetStack,
+    random: typeof random === "function" ? random : Math.random,
+  };
+}
+
+export function createAI(random = Math.random) {
+  return createAIState(random);
+}
+
+function mergeVisitedCoordinates(state, visitedCoordinates) {
+  normalizeVisitedCoordinates(visitedCoordinates).forEach(([row, column]) => {
+    if (
+      !state.visitedCoordinates.some(
+        ([visitedRow, visitedColumn]) =>
+          visitedRow === row && visitedColumn === column,
+      )
+    ) {
+      state.visitedCoordinates.push([row, column]);
+    }
+  });
+}
+
+function getStateAndVisited(stateOrVisited, visitedOrRandom) {
+  if (
+    stateOrVisited &&
+    typeof stateOrVisited === "object" &&
+    !Array.isArray(stateOrVisited)
+  ) {
+    if (!stateOrVisited.targetStack && !stateOrVisited.targetCandidates) {
+      if (Array.isArray(stateOrVisited.visitedCoord)) {
+        const state = createAIState(
+          typeof visitedOrRandom === "function" ? visitedOrRandom : Math.random,
+        );
+        mergeVisitedCoordinates(state, stateOrVisited.visitedCoord);
+        return { state, visitedCoordinates: state.visitedCoordinates };
+      }
+    }
+
+    const state =
+      stateOrVisited.targetStack || stateOrVisited.targetCandidates
+        ? stateOrVisited
+        : createAIState(
+            typeof visitedOrRandom === "function"
+              ? visitedOrRandom
+              : Math.random,
+          );
+    const externalVisited = Array.isArray(visitedOrRandom)
+      ? visitedOrRandom
+      : Array.isArray(state.visitedCoord)
+        ? state.visitedCoord
+        : stateOrVisited.visitedCoordinates;
+    mergeVisitedCoordinates(state, externalVisited);
+    return { state, visitedCoordinates: state.visitedCoordinates };
+  }
+
+  const state = createAIState(
+    typeof visitedOrRandom === "function" ? visitedOrRandom : Math.random,
+  );
+  mergeVisitedCoordinates(state, stateOrVisited);
+  return { state, visitedCoordinates: state.visitedCoordinates };
+}
+
+function rebuildTargetCandidates(state) {
+  state.targetCandidates.length = 0;
+  state.targetStack.length = 0;
+  state.unsunkHits.forEach(([row, column]) => {
+    getNeighbors(row, column).forEach(([neighborRow, neighborColumn]) => {
+      if (
+        state.visitedCoordinates.some(
+          ([visitedRow, visitedColumn]) =>
+            visitedRow === neighborRow && visitedColumn === neighborColumn,
+        )
+      ) {
+        return;
+      }
+      if (
+        state.targetCandidates.some(
+          ([candidateRow, candidateColumn]) =>
+            candidateRow === neighborRow && candidateColumn === neighborColumn,
+        )
+      ) {
+        return;
+      }
+      state.targetCandidates.push([neighborRow, neighborColumn]);
+    });
+  });
+}
+
+export function chooseNextShot(stateOrVisited, visitedOrRandom) {
+  const { state, visitedCoordinates } = getStateAndVisited(
+    stateOrVisited,
+    visitedOrRandom,
+  );
+
+  const availableTargetCandidates = state.targetCandidates.filter(
+    ([row, column]) =>
+      isValidCoordinate(row, column) &&
+      !visitedCoordinates.some(
+        ([visitedRow, visitedColumn]) =>
+          visitedRow === row && visitedColumn === column,
+      ),
+  );
+  state.targetCandidates.length = 0;
+  state.targetCandidates.push(...availableTargetCandidates);
+  state.targetStack.length = 0;
+  state.targetStack.push(...availableTargetCandidates);
+
+  if (availableTargetCandidates.length > 0) {
+    const [row, column] = state.targetCandidates.shift();
+    state.targetStack.splice(0, 1);
+    state.visitedCoordinates.push([row, column]);
+    return [row, column];
+  }
+
+  const availableCoordinates = [];
+  BOARD_ROWS.forEach((row) => {
+    BOARD_COLUMNS.forEach((column) => {
+      if (
+        !visitedCoordinates.some(
+          ([visitedRow, visitedColumn]) =>
+            visitedRow === row && visitedColumn === column,
+        )
+      ) {
+        availableCoordinates.push([row, column]);
+      }
+    });
+  });
+
+  if (availableCoordinates.length === 0) {
+    throw new Error("The computer has no available coordinates to attack.");
+  }
+
+  const parityCandidates = availableCoordinates.filter(([row, column]) => {
+    return (BOARD_ROWS.indexOf(row) + column) % 2 === 0;
+  });
+  const candidates =
+    parityCandidates.length > 0 ? parityCandidates : availableCoordinates;
+  const randomValue = state.random();
+  const safeIndex = Number.isFinite(randomValue)
+    ? Math.max(
+        0,
+        Math.min(
+          candidates.length - 1,
+          Math.floor(randomValue * candidates.length),
+        ),
+      )
+    : 0;
+  const [row, column] = candidates[safeIndex];
+  state.visitedCoordinates.push([row, column]);
+  return [row, column];
+}
+
+export function recordShotResult(
+  state,
+  coordinateOrRow,
+  columnOrResult,
+  resultOrSunk,
+  sunkArg,
+) {
+  let row;
+  let column;
+  let result;
+  let sunk;
+
+  if (typeof coordinateOrRow === "object") {
+    [row, column] = normalizeCoordinate(coordinateOrRow);
+  } else {
+    row = coordinateOrRow;
+  }
+
+  if (row !== undefined && typeof columnOrResult === "number") {
+    column = normalizeColumn(columnOrResult);
+    result = resultOrSunk;
+    sunk = sunkArg;
+  } else if (typeof coordinateOrRow === "object") {
+    result = columnOrResult;
+    sunk =
+      typeof resultOrSunk === "boolean"
+        ? resultOrSunk
+        : resultOrSunk?.sunk === true;
+  } else {
+    column = normalizeColumn(columnOrResult);
+  }
+
+  if (typeof columnOrResult === "string" && row === undefined) {
+    return state;
+  }
+
+  const objectOptions =
+    typeof columnOrResult === "object" ? columnOrResult : undefined;
+  if (objectOptions) {
+    result = objectOptions.result;
+    sunk = objectOptions.sunk === true;
+    if (Array.isArray(objectOptions.sunkCoordinates)) {
+      objectOptions.sunkCoordinates.forEach(([hitRow, hitColumn]) => {
+        state.unsunkHits = state.unsunkHits.filter(
+          ([existingRow, existingColumn]) =>
+            !(existingRow === hitRow && existingColumn === hitColumn),
+        );
+      });
+      rebuildTargetCandidates(state);
+      return state;
+    }
+  }
+
+  if (typeof result !== "string" && typeof columnOrResult === "string") {
+    result = columnOrResult;
+  }
+
+  const normalizedColumn = normalizeColumn(column);
+  if (!isValidCoordinate(row, normalizedColumn)) {
+    return state;
+  }
+
+  if (
+    !state.visitedCoordinates.some(
+      ([visitedRow, visitedColumn]) =>
+        visitedRow === row && visitedColumn === normalizedColumn,
+    )
+  ) {
+    state.visitedCoordinates.push([row, normalizedColumn]);
+  }
+
+  if (result === "miss") {
+    return state;
+  }
+
+  if (result === "hit") {
+    if (sunk) {
+      state.unsunkHits = state.unsunkHits.filter(
+        ([hitRow, hitColumn]) =>
+          !(hitRow === row && hitColumn === normalizedColumn),
+      );
+    } else {
+      addUnique(state.unsunkHits, row, normalizedColumn);
+    }
+  }
+
+  rebuildTargetCandidates(state);
+  return state;
+}

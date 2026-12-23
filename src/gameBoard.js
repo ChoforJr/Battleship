@@ -20,6 +20,8 @@ export const gameBoardFn = () => {
   const visitedCoord = [];
   const visitedCondition = [];
   const anotherShipSunk = [];
+  let lastAttack = null;
+  const shipCoordinates = new WeakMap();
 
   function hasCoordinate(coordinates, row, column) {
     return coordinates.some(
@@ -73,25 +75,44 @@ export const gameBoardFn = () => {
         carrierStorage.push([row, cellColumn]);
       }
     });
+    shipCoordinates.set(
+      theShip,
+      coordinates.map(([row, column]) => [row, column]),
+    );
     theShip.addedFn();
     return "Added";
   }
 
   function receiveAttack(coord1, coord2) {
     const column = normalizeColumn(coord2);
-    if (!isValidCoordinate(coord1, column)) return "Invalid Coordinates";
-    if (hasCoordinate(visitedCoord, coord1, column)) return "Already visited";
+    if (!isValidCoordinate(coord1, column)) {
+      lastAttack = null;
+      return "Invalid Coordinates";
+    }
+    if (hasCoordinate(visitedCoord, coord1, column)) {
+      lastAttack = null;
+      return "Already visited";
+    }
     visitedCoord.push([coord1, column]);
 
     const target = gameBoard[coord1][column];
     if (typeof target === "number") {
       visitedCondition.unshift("miss");
+      lastAttack = { row: coord1, column, result: "miss", sunk: false };
       return "miss";
     }
 
     visitedCondition.unshift("hit");
     target.hit();
-    if (target.isSunk()) anotherShipSunk.push("Sunk");
+    const sunk = target.isSunk();
+    if (sunk) anotherShipSunk.push("Sunk");
+    lastAttack = {
+      row: coord1,
+      column,
+      result: "hit",
+      sunk,
+      sunkCoordinates: sunk ? shipCoordinates.get(target) : undefined,
+    };
     return "hit";
   }
 
@@ -109,5 +130,6 @@ export const gameBoardFn = () => {
     destroyerStorage,
     battleshipStorage,
     carrierStorage,
+    lastAttack: () => lastAttack,
   };
 };

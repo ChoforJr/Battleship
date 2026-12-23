@@ -1,6 +1,6 @@
-import { getUnvisitedCoordinates } from "./boardCoordinates.js";
 import { GAME_PHASES, GAME_TURNS, endGame, setGameTurn } from "./gameState.js";
 import { requireElement } from "./dom.js";
+import { chooseNextShot, createAIState, recordShotResult } from "./ai/index.js";
 
 export function compAttackPlayer(
   player,
@@ -9,6 +9,8 @@ export function compAttackPlayer(
   gameStatus,
   conditionSpace,
 ) {
+  const aiState = createAIState();
+
   return function takeComputerTurn() {
     if (
       gameState.phase !== GAME_PHASES.BATTLE ||
@@ -17,18 +19,17 @@ export function compAttackPlayer(
       return;
     }
 
-    const availableCoordinates = getUnvisitedCoordinates(player.visitedCoord);
-    if (availableCoordinates.length === 0) {
-      throw new Error("The computer has no available coordinates to attack.");
-    }
-    const [row, column] =
-      availableCoordinates[
-        Math.floor(Math.random() * availableCoordinates.length)
-      ];
+    const [row, column] = chooseNextShot(aiState, player.visitedCoord);
     const result = player.receiveAttack(row, column);
     if (result !== "miss" && result !== "hit") {
       throw new Error(`Unexpected computer attack result: ${result}`);
     }
+    const lastAttack = player.lastAttack();
+    recordShotResult(aiState, [row, column], {
+      result,
+      sunk: lastAttack?.sunk === true,
+      sunkCoordinates: lastAttack?.sunkCoordinates,
+    });
 
     const cell = requireElement(`.${row}${column}player`);
     cell.style.backgroundColor = result === "hit" ? "red" : "white";

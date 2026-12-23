@@ -14,13 +14,13 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 2: Upgrade Computer AI
 
-- [ ] Create the `src/ai/` module structure.
-- [ ] Implement parity-based `chooseNextShot`.
-- [ ] Implement hit recording and adjacent target stacking in `recordShotResult`.
-- [ ] Rebuild target candidates from unsunk hits after a ship sinks.
-- [ ] Add deterministic tests for hunt, reversal, and adjacent ship recovery.
+- [x] Create the `src/ai/` module structure.
+- [x] Implement parity-based `chooseNextShot`.
+- [x] Implement hit recording and adjacent target stacking in `recordShotResult`.
+- [x] Rebuild target candidates from unsunk hits after a ship sinks.
+- [x] Add deterministic tests for hunt, reversal, and adjacent ship recovery.
 
-**Exit check:** AI shots are deterministic in tests and correctly switch from hunt to target mode.
+**Exit check: Complete.** AI shots are deterministic in tests and correctly switch from hunt to target mode.
 
 ## Phase 3: Add Optional AI Difficulty
 
