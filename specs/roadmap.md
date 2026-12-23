@@ -1,6 +1,6 @@
 # Roadmap
 
-The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer, mobile UX, accessibility, and final quality gates. Complete each small phase before moving to the next.
+The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer, mobile UX, accessibility, visual redesign, and final quality gates. Complete each small phase before moving to the next.
 
 ## Phase 1: Stabilize Core State
 
@@ -98,17 +98,30 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 **Exit check:** Feedback does not block play, and rematch returns to a fully clean state.
 
-## Phase 12: Complete Testing and Quality Gates
+## Phase 12: Redesign the Visual Experience
+
+- [ ] Replace the current default styling with a cohesive, intentionally art-directed game theme.
+- [ ] Redesign the start, placement, privacy, battle, and rematch screens around clear visual hierarchy.
+- [ ] Upgrade the board, ships, cells, HUD, buttons, dialogs, and status feedback with a consistent component style.
+- [ ] Add distinctive responsive desktop and mobile compositions rather than simply shrinking the existing layout.
+- [ ] Introduce a polished color system, typography, spacing, iconography, and motion language.
+- [ ] Preserve strong contrast, readable labels, keyboard focus, reduced-motion support, and touch target sizes.
+- [ ] Compare major states with screenshots and remove leftover "lame" or visually generic styling.
+
+**Exit check:** The complete game presents a deliberate, polished visual identity across desktop and mobile without changing established behavior or accessibility.
+
+## Phase 13: Complete Testing and Quality Gates
 
 - [ ] Isolate Jest fixtures in `beforeEach`.
 - [ ] Add deterministic AI, overlap, sink, and turn-transition tests.
 - [ ] Configure Jest or ESLint globals for test files.
 - [ ] Verify mobile layout and interactions at 375x812 and 390x844.
 - [ ] Run tests, build, lint, and formatting checks.
+- [ ] Capture final desktop and mobile screenshots across the redesigned game states.
 
-**Exit check:** Automated tests and production build pass for the supported flows.
+**Exit check:** Automated tests and production build pass for the supported flows, and the visual redesign remains consistent in all major states.
 
-## Optional Phase 13: Online Multiplayer
+## Optional Phase 14: Online Multiplayer
 
 - [ ] Define room creation and reconnect requirements.
 - [ ] Add WebSocket transport.
