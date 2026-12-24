@@ -48,11 +48,11 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 6: Complete Two-Player Placement
 
-- [ ] Add manual and random placement to both local players.
-- [ ] Add Clear Board and Rotate Ship controls.
-- [ ] Validate overlap, bounds, direction, and turn state for both boards.
+- [x] Add manual and random placement to both local players.
+- [x] Add Clear Board and Rotate Ship controls.
+- [x] Validate overlap, bounds, direction, and turn state for both boards.
 
-**Exit check:** Both players can configure a valid fleet and reach battle mode.
+**Exit check: Complete.** Both players can configure a valid fleet and reach battle mode.
 
 ## Phase 7: Add Pass-and-Play Battle Turns
 
