@@ -23,6 +23,10 @@ export function createGameState(mode = GAME_MODES.COMPUTER) {
     phase: GAME_PHASES.PLACEMENT,
     turn: null,
     mode: gameMode,
+    privacy: {
+      active: false,
+      nextPlayer: null,
+    },
   };
 }
 
@@ -31,6 +35,46 @@ export function setGameMode(gameState, mode) {
     return false;
   }
   gameState.mode = mode;
+  gameState.phase = GAME_PHASES.PLACEMENT;
+  gameState.turn = null;
+  gameState.privacy.active = false;
+  gameState.privacy.nextPlayer = null;
+  return true;
+}
+
+export function enterPrivacyHandoff(gameState, nextPlayer) {
+  if (
+    !gameState ||
+    gameState.mode !== GAME_MODES.PASS_AND_PLAY ||
+    typeof nextPlayer !== "string" ||
+    nextPlayer.length === 0
+  ) {
+    return false;
+  }
+
+  gameState.phase = GAME_PHASES.PASS_DEVICE;
+  gameState.turn = null;
+  gameState.privacy.active = true;
+  gameState.privacy.nextPlayer = nextPlayer;
+  return true;
+}
+
+export function completePrivacyHandoff(gameState) {
+  if (
+    !gameState ||
+    gameState.mode !== GAME_MODES.PASS_AND_PLAY ||
+    gameState.phase !== GAME_PHASES.PASS_DEVICE ||
+    !gameState.privacy.active
+  ) {
+    return false;
+  }
+
+  const nextPlayer = gameState.privacy.nextPlayer;
+  gameState.phase = GAME_PHASES.BATTLE;
+  gameState.turn =
+    nextPlayer === "Player 2" ? GAME_TURNS.COMPUTER : GAME_TURNS.PLAYER;
+  gameState.privacy.active = false;
+  gameState.privacy.nextPlayer = null;
   return true;
 }
 
@@ -57,5 +101,7 @@ export function endGame(gameState) {
   if (!gameState) return false;
   gameState.phase = GAME_PHASES.GAME_OVER;
   gameState.turn = null;
+  gameState.privacy.active = false;
+  gameState.privacy.nextPlayer = null;
   return true;
 }

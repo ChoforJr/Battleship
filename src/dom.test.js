@@ -33,4 +33,12 @@ describe("requireElement", () => {
       'value="pass-and-play">Two Players (Pass and Play)</option>',
     );
   });
+
+  test("template provides an explicit privacy handoff curtain", () => {
+    const template = readFileSync("src/template.html", "utf8");
+
+    expect(template).toContain('class="privacyCurtain"');
+    expect(template).toContain('class="privacyCurtainTitle"');
+    expect(template).toContain('class="privacyCurtainAction"');
+  });
 });

@@ -40,11 +40,11 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 5: Add Privacy Handoff
 
-- [ ] Add a privacy curtain between placement and battle turns.
-- [ ] Require an explicit handoff action before exposing the next player's board.
-- [ ] Prevent opponent fleet details from rendering outside the active player's view.
+- [x] Add a privacy curtain between placement and battle turns.
+- [x] Require an explicit handoff action before exposing the next player's board.
+- [x] Prevent opponent fleet details from rendering outside the active player's view.
 
-**Exit check:** No opponent fleet state is visible before the pass-device handoff completes.
+**Exit check: Complete.** No opponent fleet state is visible before the pass-device handoff completes.
 
 ## Phase 6: Complete Two-Player Placement
 
