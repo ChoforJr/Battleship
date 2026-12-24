@@ -10,6 +10,8 @@ import {
   enterPrivacyHandoff,
   setGameMode,
   setGameTurn,
+  setPlacementPlayer,
+  isActivePlacementPlayer,
 } from "./gameState.js";
 
 describe("game state", () => {
@@ -35,9 +37,11 @@ describe("game state", () => {
       phase: GAME_PHASES.PLACEMENT,
       turn: null,
       mode: GAME_MODES.COMPUTER,
+      placementPlayer: "player",
       privacy: {
         active: false,
         nextPlayer: null,
+        returnToPhase: null,
       },
     });
 
@@ -46,9 +50,11 @@ describe("game state", () => {
       phase: GAME_PHASES.BATTLE,
       turn: GAME_TURNS.PLAYER,
       mode: GAME_MODES.COMPUTER,
+      placementPlayer: "player",
       privacy: {
         active: false,
         nextPlayer: null,
+        returnToPhase: null,
       },
     });
   });
@@ -66,9 +72,11 @@ describe("game state", () => {
       phase: GAME_PHASES.GAME_OVER,
       turn: null,
       mode: GAME_MODES.COMPUTER,
+      placementPlayer: "player",
       privacy: {
         active: false,
         nextPlayer: null,
+        returnToPhase: null,
       },
     });
     expect(beginBattle(gameState)).toBe(false);
@@ -77,21 +85,24 @@ describe("game state", () => {
   test("requires an explicit pass-device handoff in pass-and-play", () => {
     const gameState = createGameState(GAME_MODES.PASS_AND_PLAY);
 
-    expect(enterPrivacyHandoff(gameState, "Player 1")).toBe(true);
+    expect(enterPrivacyHandoff(gameState, "Player 2")).toBe(true);
     expect(gameState.phase).toBe(GAME_PHASES.PASS_DEVICE);
     expect(gameState.turn).toBeNull();
     expect(gameState.privacy).toEqual({
       active: true,
-      nextPlayer: "Player 1",
+      nextPlayer: "Player 2",
+      returnToPhase: GAME_PHASES.PLACEMENT,
     });
 
     expect(beginBattle(gameState)).toBe(false);
     expect(completePrivacyHandoff(gameState)).toBe(true);
-    expect(gameState.phase).toBe(GAME_PHASES.BATTLE);
-    expect(gameState.turn).toBe(GAME_TURNS.PLAYER);
+    expect(gameState.phase).toBe(GAME_PHASES.PLACEMENT);
+    expect(gameState.turn).toBeNull();
+    expect(gameState.placementPlayer).toBe("player-two");
     expect(gameState.privacy).toEqual({
       active: false,
       nextPlayer: null,
+      returnToPhase: null,
     });
   });
 
@@ -112,6 +123,16 @@ describe("game state", () => {
     expect(gameState.privacy).toEqual({
       active: false,
       nextPlayer: null,
+      returnToPhase: null,
     });
+  });
+
+  test("tracks and guards the active placement player", () => {
+    const gameState = createGameState(GAME_MODES.PASS_AND_PLAY);
+    expect(gameState.placementPlayer).toBe("player-one");
+    expect(isActivePlacementPlayer(gameState, "player-one")).toBe(true);
+    expect(setPlacementPlayer(gameState, "player-two")).toBe(true);
+    expect(isActivePlacementPlayer(gameState, "player-two")).toBe(true);
+    expect(isActivePlacementPlayer(gameState, "player-one")).toBe(false);
   });
 });

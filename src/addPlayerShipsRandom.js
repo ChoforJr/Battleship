@@ -10,26 +10,38 @@ export function addPlayerShipsRandom(
   gameStatus,
   conditionSpace,
   onFleetPlaced,
+  getActivePlacement,
 ) {
   const randomButton = requireElement(".random");
   randomButton.addEventListener("click", () => {
     if (gameState.phase !== GAME_PHASES.PLACEMENT) {
       return alert("Reload Page If You Want To Reset Your Ships");
     }
+    const activePlayer =
+      typeof getActivePlacement === "function"
+        ? getActivePlacement()
+        : { board: player, fleet };
+    const activeBoard = activePlayer.board;
+    const activeFleet = activePlayer.fleet;
 
-    const firstNewCoordinateIndex = player.addedCoords.length;
-    if (!placeFleetRandomly(player, fleet)) {
+    const firstNewCoordinateIndex = activeBoard.addedCoords.length;
+    if (!placeFleetRandomly(activeBoard, activeFleet)) {
       return alert(
         "Unable to place the remaining ships automatically. Continue manual placement.",
       );
     }
 
-    const newCoordinates = player.addedCoords.slice(firstNewCoordinateIndex);
+    const newCoordinates = activeBoard.addedCoords.slice(
+      firstNewCoordinateIndex,
+    );
     for (const [row, column] of newCoordinates) {
       requireElement(`.${row}${column}player`).style.backgroundColor = "black";
     }
-    if (isFleetPlaced(player, fleet)) {
-      if (typeof onFleetPlaced === "function" && onFleetPlaced()) {
+    if (isFleetPlaced(activeBoard, activeFleet)) {
+      if (
+        typeof onFleetPlaced === "function" &&
+        onFleetPlaced(activeBoard, activeFleet)
+      ) {
         return;
       }
       if (beginBattle(gameState)) {

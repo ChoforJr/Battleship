@@ -116,6 +116,30 @@ export const gameBoardFn = () => {
     return "hit";
   }
 
+  function clearBoard(fleet = []) {
+    for (const row of BOARD_ROWS) {
+      for (const column of BOARD_COLUMNS) {
+        gameBoard[row][column] = column;
+      }
+    }
+    addedCoords.length = 0;
+    recentlyAddedCoords.length = 0;
+    patrolBoatStorage.length = 0;
+    submarineStorage.length = 0;
+    destroyerStorage.length = 0;
+    battleshipStorage.length = 0;
+    carrierStorage.length = 0;
+    visitedCoord.length = 0;
+    visitedCondition.length = 0;
+    anotherShipSunk.length = 0;
+    lastAttack = null;
+    for (const fleetShip of fleet) {
+      if (typeof fleetShip.resetPlacement === "function") {
+        fleetShip.resetPlacement();
+      }
+    }
+  }
+
   return {
     gameBoard,
     receiveAttack,
@@ -130,6 +154,7 @@ export const gameBoardFn = () => {
     destroyerStorage,
     battleshipStorage,
     carrierStorage,
+    clearBoard,
     lastAttack: () => lastAttack,
   };
 };

@@ -20,6 +20,7 @@ function createCell(className) {
 
 export function createPlayerBoard(gameBoard) {
   const playerBoard = requireElement(".playerBoard");
+  playerBoard.replaceChildren();
   for (const row of BOARD_ROWS) {
     for (const column of BOARD_COLUMNS) {
       if (!gameBoard[row] || gameBoard[row][column] === undefined) {

@@ -23,9 +23,12 @@ export function createGameState(mode = GAME_MODES.COMPUTER) {
     phase: GAME_PHASES.PLACEMENT,
     turn: null,
     mode: gameMode,
+    placementPlayer:
+      gameMode === GAME_MODES.PASS_AND_PLAY ? "player-one" : "player",
     privacy: {
       active: false,
       nextPlayer: null,
+      returnToPhase: null,
     },
   };
 }
@@ -37,9 +40,32 @@ export function setGameMode(gameState, mode) {
   gameState.mode = mode;
   gameState.phase = GAME_PHASES.PLACEMENT;
   gameState.turn = null;
+  gameState.placementPlayer =
+    mode === GAME_MODES.PASS_AND_PLAY ? "player-one" : "player";
   gameState.privacy.active = false;
   gameState.privacy.nextPlayer = null;
+  gameState.privacy.returnToPhase = null;
   return true;
+}
+
+export function setPlacementPlayer(gameState, playerId) {
+  if (
+    !gameState ||
+    gameState.phase !== GAME_PHASES.PLACEMENT ||
+    typeof playerId !== "string" ||
+    playerId.length === 0
+  ) {
+    return false;
+  }
+  gameState.placementPlayer = playerId;
+  return true;
+}
+
+export function isActivePlacementPlayer(gameState, playerId) {
+  return (
+    gameState?.phase === GAME_PHASES.PLACEMENT &&
+    gameState?.placementPlayer === playerId
+  );
 }
 
 export function enterPrivacyHandoff(gameState, nextPlayer) {
@@ -52,10 +78,12 @@ export function enterPrivacyHandoff(gameState, nextPlayer) {
     return false;
   }
 
+  const returnToPhase = gameState.phase;
   gameState.phase = GAME_PHASES.PASS_DEVICE;
   gameState.turn = null;
   gameState.privacy.active = true;
   gameState.privacy.nextPlayer = nextPlayer;
+  gameState.privacy.returnToPhase = returnToPhase;
   return true;
 }
 
@@ -70,11 +98,20 @@ export function completePrivacyHandoff(gameState) {
   }
 
   const nextPlayer = gameState.privacy.nextPlayer;
-  gameState.phase = GAME_PHASES.BATTLE;
-  gameState.turn =
-    nextPlayer === "Player 2" ? GAME_TURNS.COMPUTER : GAME_TURNS.PLAYER;
+  const returnToPhase = gameState.privacy.returnToPhase;
+  if (returnToPhase === GAME_PHASES.PLACEMENT) {
+    gameState.phase = GAME_PHASES.PLACEMENT;
+    gameState.turn = null;
+    gameState.placementPlayer =
+      nextPlayer === "Player 2" ? "player-two" : "player-one";
+  } else {
+    gameState.phase = GAME_PHASES.BATTLE;
+    gameState.turn =
+      nextPlayer === "Player 2" ? GAME_TURNS.COMPUTER : GAME_TURNS.PLAYER;
+  }
   gameState.privacy.active = false;
   gameState.privacy.nextPlayer = null;
+  gameState.privacy.returnToPhase = null;
   return true;
 }
 
@@ -103,5 +140,6 @@ export function endGame(gameState) {
   gameState.turn = null;
   gameState.privacy.active = false;
   gameState.privacy.nextPlayer = null;
+  gameState.privacy.returnToPhase = null;
   return true;
 }

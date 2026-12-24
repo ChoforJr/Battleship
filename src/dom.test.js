@@ -41,4 +41,11 @@ describe("requireElement", () => {
     expect(template).toContain('class="privacyCurtainTitle"');
     expect(template).toContain('class="privacyCurtainAction"');
   });
+
+  test("template provides clear board and rotate placement controls", () => {
+    const template = readFileSync("src/template.html", "utf8");
+
+    expect(template).toContain('class="clearBoard"');
+    expect(template).toContain('class="rotateShip"');
+  });
 });

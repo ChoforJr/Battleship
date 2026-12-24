@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "@jest/globals";
 import { gameBoardFn } from "./gameBoard.js";
 import { ship } from "./ship.js";
+import { createFleet } from "./fleet.js";
 
 let board;
 
@@ -72,5 +73,19 @@ describe("gameBoard", () => {
     expect(board.addShip(patrolBoat, "A", 0, "right")).toBe("Added");
     expect(board.addShip(patrolBoat, "B", 0, "right")).toBe("Invalid Ship");
     expect(board.addedCoords).toHaveLength(2);
+  });
+
+  test("clearBoard removes placement state and resets the fleet", () => {
+    const fleet = createFleet();
+    expect(board.addShip(fleet[0], "A", 0, "right")).toBe("Added");
+    board.receiveAttack("A", 0);
+
+    board.clearBoard(fleet);
+
+    expect(board.addedCoords).toEqual([]);
+    expect(board.recentlyAddedCoords).toEqual([]);
+    expect(board.visitedCoord).toEqual([]);
+    expect(fleet.every((fleetShip) => fleetShip.notAdded)).toBe(true);
+    expect(board.gameBoard.A[0]).toEqual(expect.any(Number));
   });
 });

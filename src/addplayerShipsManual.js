@@ -47,6 +47,7 @@ export function addplayerShipsManual(
   gameStatus,
   conditionSpace,
   onFleetPlaced,
+  getActivePlacement,
 ) {
   for (const control of manualControls) {
     const button = requireElement(control.button);
@@ -58,14 +59,20 @@ export function addplayerShipsManual(
       if (gameState.phase !== GAME_PHASES.PLACEMENT) {
         return alert("Reload Page If You Want To Reset Your Ships");
       }
+      const activePlayer =
+        typeof getActivePlacement === "function"
+          ? getActivePlacement()
+          : { board: player, fleet };
+      const activeBoard = activePlayer.board;
+      const activeFleet = activePlayer.fleet;
 
-      const fleetShip = fleet.find(
+      const fleetShip = activeFleet.find(
         (candidate) =>
           candidate.notAdded && candidate.name.startsWith(`${control.name} `),
       );
       if (!fleetShip) return alert(`Maximum ${control.name} Added`);
 
-      const result = player.addShip(
+      const result = activeBoard.addShip(
         fleetShip,
         row.value,
         column.value,
@@ -76,13 +83,16 @@ export function addplayerShipsManual(
         return alert(result);
       }
 
-      for (const [shipRow, shipColumn] of player.recentlyAddedCoords) {
+      for (const [shipRow, shipColumn] of activeBoard.recentlyAddedCoords) {
         requireElement(`.${shipRow}${shipColumn}player`).style.backgroundColor =
           "black";
       }
 
-      if (isFleetPlaced(player, fleet)) {
-        if (typeof onFleetPlaced === "function" && onFleetPlaced()) {
+      if (isFleetPlaced(activeBoard, activeFleet)) {
+        if (
+          typeof onFleetPlaced === "function" &&
+          onFleetPlaced(activeBoard, activeFleet)
+        ) {
           return;
         }
         if (beginBattle(gameState)) {

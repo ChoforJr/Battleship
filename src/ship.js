@@ -23,6 +23,10 @@ export const ship = (length, name) => {
     notAdded = false;
     return;
   }
+  function resetPlacement() {
+    hitsTaken = 0;
+    notAdded = true;
+  }
 
   return {
     hit,
@@ -30,6 +34,8 @@ export const ship = (length, name) => {
     length,
     name,
     addedFn,
+    reset: resetPlacement,
+    resetPlacement,
     get notAdded() {
       return notAdded;
     },

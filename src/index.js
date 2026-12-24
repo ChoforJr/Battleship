@@ -9,7 +9,10 @@ import {
   createGameState,
   enterPrivacyHandoff,
   GAME_MODES,
+  GAME_PHASES,
   GAME_TURNS,
+  beginBattle,
+  setPlacementPlayer,
   setGameMode,
 } from "./gameState.js";
 import { requireElement } from "./dom.js";
@@ -24,29 +27,41 @@ const selectedMode =
 const gameState = createGameState(selectedMode);
 let matchState = createMatchState(selectedMode);
 
-gameModeSelect.addEventListener("change", () => {
-  const nextMode =
-    gameModeSelect.value === GAME_MODES.PASS_AND_PLAY
-      ? GAME_MODES.PASS_AND_PLAY
-      : GAME_MODES.COMPUTER;
-  setGameMode(gameState, nextMode);
-  matchState = createMatchState(nextMode);
-  privacyHandoff.hide();
-});
+let activePlacementId =
+  selectedMode === GAME_MODES.PASS_AND_PLAY ? "player-one" : "player";
 
-const player =
+function getPlayerPlacement() {
+  if (gameState.mode === GAME_MODES.PASS_AND_PLAY) {
+    if (activePlacementId === "player-one") {
+      return {
+        board: matchState.players.playerOne.board,
+        fleet: matchState.players.playerOne.fleet,
+      };
+    }
+    return {
+      board: matchState.players.playerTwo.board,
+      fleet: matchState.players.playerTwo.fleet,
+    };
+  }
+  return {
+    board: matchState.players.player.board,
+    fleet: matchState.players.player.fleet,
+  };
+}
+
+let player =
   selectedMode === GAME_MODES.PASS_AND_PLAY
     ? matchState.players.playerOne.board
     : matchState.players.player.board;
-const computer =
+let computer =
   selectedMode === GAME_MODES.PASS_AND_PLAY
     ? matchState.players.playerTwo.board
     : matchState.players.computer.board;
-const playerFleet =
+let playerFleet =
   selectedMode === GAME_MODES.PASS_AND_PLAY
     ? matchState.players.playerOne.fleet
     : matchState.players.player.fleet;
-const computerFleet =
+let computerFleet =
   selectedMode === GAME_MODES.PASS_AND_PLAY
     ? matchState.players.playerTwo.fleet
     : matchState.players.computer.fleet;
@@ -58,6 +73,21 @@ const aiDifficultySelect = requireElement("#aiDifficultySelect");
 const aiDifficulty = aiDifficultySelect.value;
 
 const privacyHandoff = createPrivacyHandoff(gameState, () => {
+  if (
+    gameState.mode === GAME_MODES.PASS_AND_PLAY &&
+    gameState.phase === GAME_PHASES.PLACEMENT
+  ) {
+    activePlacementId = "player-two";
+    setPlacementPlayer(gameState, "player-two");
+    player = matchState.players.playerTwo.board;
+    playerFleet = matchState.players.playerTwo.fleet;
+    createPlayerBoard(player.gameBoard);
+    requireElement(".computerSpace").hidden = true;
+    gameStatus.textContent = "Player 2: place all ships";
+    conditionSpace.textContent = "Placement";
+    return;
+  }
+
   gameStatus.textContent = "Game Start";
   conditionSpace.textContent = "Players' Turn";
   if (
@@ -74,23 +104,37 @@ function onFleetPlaced() {
     return false;
   }
 
-  if (
-    enterPrivacyHandoff(gameState, "Player 1") &&
-    privacyHandoff.show("Player 1")
-  ) {
-    gameStatus.textContent = "Pass the device to begin battle";
-    conditionSpace.textContent = "Privacy handoff";
-    return true;
+  if (activePlacementId === "player-one") {
+    if (
+      enterPrivacyHandoff(gameState, "Player 2") &&
+      privacyHandoff.show("Player 2")
+    ) {
+      requireElement(".playerSpace").hidden = true;
+      requireElement(".computerSpace").hidden = true;
+      gameStatus.textContent = "Pass the device to Player 2";
+      conditionSpace.textContent = "Privacy handoff";
+      return true;
+    }
+    return false;
   }
 
+  if (beginBattle(gameState)) {
+    gameStatus.textContent = "Game Start";
+    conditionSpace.textContent = "Players' Turn";
+    requireElement(".playerSpace").hidden = false;
+    requireElement(".computerSpace").hidden = false;
+    return true;
+  }
   return false;
 }
 
 createPlayerBoard(player.gameBoard);
 
-addShipToCompBoard(computer, computerFleet);
+if (gameState.mode === GAME_MODES.COMPUTER) {
+  addShipToCompBoard(computer, computerFleet);
+}
 
-const takeComputerTurn = compAttackPlayer(
+let takeComputerTurn = compAttackPlayer(
   player,
   sunkShipCounterPl,
   gameState,
@@ -126,6 +170,47 @@ createComputerBoard(
   },
 );
 
+function resetComputerBoard() {
+  requireElement(".computerBoard").replaceChildren();
+  if (gameState.mode === GAME_MODES.COMPUTER) {
+    addShipToCompBoard(computer, computerFleet);
+  }
+  takeComputerTurn = compAttackPlayer(
+    player,
+    sunkShipCounterPl,
+    gameState,
+    gameStatus,
+    conditionSpace,
+    aiDifficulty,
+    (nextPlayer) => {
+      if (
+        enterPrivacyHandoff(gameState, nextPlayer) &&
+        privacyHandoff.show(nextPlayer)
+      ) {
+        gameStatus.textContent = "Pass the device to continue";
+        conditionSpace.textContent = "Privacy handoff";
+      }
+    },
+  );
+  createComputerBoard(
+    computer,
+    sunkShipCounterComp,
+    gameState,
+    gameStatus,
+    conditionSpace,
+    takeComputerTurn,
+    (nextPlayer) => {
+      if (
+        enterPrivacyHandoff(gameState, nextPlayer) &&
+        privacyHandoff.show(nextPlayer)
+      ) {
+        gameStatus.textContent = "Pass the device to continue";
+        conditionSpace.textContent = "Privacy handoff";
+      }
+    },
+  );
+}
+
 addplayerShipsManual(
   player,
   playerFleet,
@@ -133,6 +218,7 @@ addplayerShipsManual(
   gameStatus,
   conditionSpace,
   onFleetPlaced,
+  getPlayerPlacement,
 );
 
 addPlayerShipsRandom(
@@ -142,4 +228,75 @@ addPlayerShipsRandom(
   gameStatus,
   conditionSpace,
   onFleetPlaced,
+  getPlayerPlacement,
 );
+
+if (gameState.mode === GAME_MODES.PASS_AND_PLAY) {
+  requireElement(".computerSpace").hidden = true;
+  gameStatus.textContent = "Player 1: place all ships";
+}
+
+const clearBoardButton = requireElement(".clearBoard");
+clearBoardButton.addEventListener("click", () => {
+  if (gameState.phase !== GAME_PHASES.PLACEMENT) return;
+  const active = getPlayerPlacement();
+  active.board.clearBoard(active.fleet);
+  createPlayerBoard(active.board.gameBoard);
+  gameStatus.textContent =
+    gameState.mode === GAME_MODES.PASS_AND_PLAY
+      ? `${activePlacementId === "player-one" ? "Player 1" : "Player 2"}: place all ships`
+      : "Add all 10 ships to Begin the Game";
+  conditionSpace.textContent = "Placement";
+});
+
+const rotateShipButton = requireElement(".rotateShip");
+let rotateDirection = "right";
+rotateShipButton.addEventListener("click", () => {
+  if (gameState.phase !== GAME_PHASES.PLACEMENT) return;
+  rotateDirection = rotateDirection === "right" ? "down" : "right";
+  for (const selector of [
+    "#dirPat",
+    "#dirSub",
+    "#dirDes",
+    "#dirBat",
+    "#dirCar",
+  ]) {
+    requireElement(selector).value = rotateDirection;
+  }
+  rotateShipButton.textContent =
+    rotateDirection === "right" ? "Rotate: Horizontal" : "Rotate: Vertical";
+});
+
+gameModeSelect.addEventListener("change", () => {
+  const nextMode =
+    gameModeSelect.value === GAME_MODES.PASS_AND_PLAY
+      ? GAME_MODES.PASS_AND_PLAY
+      : GAME_MODES.COMPUTER;
+  setGameMode(gameState, nextMode);
+  matchState = createMatchState(nextMode);
+  activePlacementId =
+    nextMode === GAME_MODES.PASS_AND_PLAY ? "player-one" : "player";
+  privacyHandoff.hide();
+
+  if (nextMode === GAME_MODES.PASS_AND_PLAY) {
+    player = matchState.players.playerOne.board;
+    playerFleet = matchState.players.playerOne.fleet;
+    computer = matchState.players.playerTwo.board;
+    computerFleet = matchState.players.playerTwo.fleet;
+    requireElement(".computerBoard").replaceChildren();
+    requireElement(".computerSpace").hidden = true;
+    gameStatus.textContent = "Player 1: place all ships";
+  } else {
+    player = matchState.players.player.board;
+    playerFleet = matchState.players.player.fleet;
+    computer = matchState.players.computer.board;
+    computerFleet = matchState.players.computer.fleet;
+    computerFleet.forEach((fleetShip) => fleetShip.resetPlacement());
+    resetComputerBoard();
+    requireElement(".computerSpace").hidden = false;
+    gameStatus.textContent = "Add all 10 ships to Begin the Game";
+  }
+
+  createPlayerBoard(player.gameBoard);
+  conditionSpace.textContent = "Placement";
+});
