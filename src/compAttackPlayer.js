@@ -8,8 +8,9 @@ export function compAttackPlayer(
   gameState,
   gameStatus,
   conditionSpace,
+  difficulty,
 ) {
-  const aiState = createAIState();
+  const aiState = createAIState(Math.random, difficulty);
 
   return function takeComputerTurn() {
     if (

@@ -19,6 +19,8 @@ const gameStatus = requireElement(".gameState");
 const conditionSpace = requireElement(".conditionSpace");
 const sunkShipCounterComp = requireElement(".sunkShipCounterComp");
 const sunkShipCounterPl = requireElement(".sunkShipCounterPl");
+const aiDifficultySelect = requireElement("#aiDifficultySelect");
+const aiDifficulty = aiDifficultySelect.value;
 
 createPlayerBoard(player.gameBoard);
 
@@ -30,6 +32,7 @@ const takeComputerTurn = compAttackPlayer(
   gameState,
   gameStatus,
   conditionSpace,
+  aiDifficulty,
 );
 
 createComputerBoard(

@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, test } from "@jest/globals";
-import { chooseNextShot, createAIState, recordShotResult } from "./index.js";
+import {
+  AI_DIFFICULTIES,
+  chooseNextShot,
+  createAIState,
+  normalizeDifficulty,
+  recordShotResult,
+} from "./index.js";
 
 describe("computer AI", () => {
   let ai;
@@ -28,6 +34,30 @@ describe("computer AI", () => {
     }
 
     expect(chooseNextShot(ai)).toEqual(["A", 1]);
+  });
+
+  test("defaults to tactical difficulty", () => {
+    expect(ai.difficulty).toBe(AI_DIFFICULTIES.TACTICAL);
+  });
+
+  test("normalizes unknown difficulty values to tactical", () => {
+    expect(normalizeDifficulty("unknown")).toBe(AI_DIFFICULTIES.TACTICAL);
+  });
+
+  test("casual and tactical hunt modes differ with controlled random sources", () => {
+    const tactical = createAIState(() => 0.33, AI_DIFFICULTIES.TACTICAL);
+    const casual = createAIState(() => 0.75, AI_DIFFICULTIES.CASUAL);
+
+    expect(tactical.difficulty).toBe(AI_DIFFICULTIES.TACTICAL);
+    expect(casual.difficulty).toBe(AI_DIFFICULTIES.CASUAL);
+    expect(chooseNextShot(casual)).not.toEqual(chooseNextShot(tactical));
+  });
+
+  test("casual difficulty keeps target mode ahead of hunt fallback", () => {
+    const casual = createAIState(() => 0.75, AI_DIFFICULTIES.CASUAL);
+    recordShotResult(casual, ["E", 5], { result: "hit", sunk: false });
+
+    expect(chooseNextShot(casual)).toEqual(["E", 6]);
   });
 
   test("throws when no board coordinates remain", () => {

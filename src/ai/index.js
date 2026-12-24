@@ -38,6 +38,17 @@ function addUnique(coordinates, row, column) {
   coordinates.push([row, column]);
 }
 
+export const AI_DIFFICULTIES = Object.freeze({
+  CASUAL: "casual",
+  TACTICAL: "tactical",
+});
+
+export function normalizeDifficulty(difficulty) {
+  return difficulty === AI_DIFFICULTIES.CASUAL
+    ? AI_DIFFICULTIES.CASUAL
+    : AI_DIFFICULTIES.TACTICAL;
+}
+
 function getNeighbors(row, column) {
   const rowIndex = BOARD_ROWS.indexOf(row);
   return [
@@ -53,7 +64,10 @@ function getNeighbors(row, column) {
   );
 }
 
-export function createAIState(random = Math.random) {
+export function createAIState(
+  random = Math.random,
+  difficulty = AI_DIFFICULTIES.TACTICAL,
+) {
   const targetStack = [];
   return {
     visitedCoordinates: [],
@@ -61,11 +75,15 @@ export function createAIState(random = Math.random) {
     targetCandidates: targetStack,
     targetStack,
     random: typeof random === "function" ? random : Math.random,
+    difficulty: normalizeDifficulty(difficulty),
   };
 }
 
-export function createAI(random = Math.random) {
-  return createAIState(random);
+export function createAI(
+  random = Math.random,
+  difficulty = AI_DIFFICULTIES.TACTICAL,
+) {
+  return createAIState(random, difficulty);
 }
 
 function mergeVisitedCoordinates(state, visitedCoordinates) {
@@ -105,6 +123,9 @@ function getStateAndVisited(stateOrVisited, visitedOrRandom) {
               ? visitedOrRandom
               : Math.random,
           );
+    if (!state.difficulty) {
+      state.difficulty = AI_DIFFICULTIES.TACTICAL;
+    }
     const externalVisited = Array.isArray(visitedOrRandom)
       ? visitedOrRandom
       : Array.isArray(state.visitedCoord)
@@ -194,9 +215,17 @@ export function chooseNextShot(stateOrVisited, visitedOrRandom) {
   const parityCandidates = availableCoordinates.filter(([row, column]) => {
     return (BOARD_ROWS.indexOf(row) + column) % 2 === 0;
   });
-  const candidates =
-    parityCandidates.length > 0 ? parityCandidates : availableCoordinates;
   const randomValue = state.random();
+  const useAllCoordinates =
+    state.difficulty === AI_DIFFICULTIES.CASUAL &&
+    Number.isFinite(randomValue) &&
+    randomValue >= 0.5;
+  const candidates =
+    state.difficulty === AI_DIFFICULTIES.CASUAL && useAllCoordinates
+      ? availableCoordinates
+      : parityCandidates.length > 0
+        ? parityCandidates
+        : availableCoordinates;
   const safeIndex = Number.isFinite(randomValue)
     ? Math.max(
         0,
