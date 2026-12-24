@@ -23,4 +23,14 @@ describe("requireElement", () => {
     expect(template).toContain('value="casual">Casual</option>');
     expect(template).toContain('value="tactical" selected>Tactical</option>');
   });
+
+  test("template provides Computer and pass-and-play mode choices", () => {
+    const template = readFileSync("src/template.html", "utf8");
+
+    expect(template).toContain('id="gameModeSelect"');
+    expect(template).toContain('value="computer" selected>Computer</option>');
+    expect(template).toContain(
+      'value="pass-and-play">Two Players (Pass and Play)</option>',
+    );
+  });
 });

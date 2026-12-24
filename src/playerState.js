@@ -1,0 +1,48 @@
+import { createFleet } from "./fleet.js";
+import { gameBoardFn } from "./gameBoard.js";
+import { GAME_MODES } from "./gameState.js";
+
+export function createPlayerState(id, name) {
+  if (typeof id !== "string" || id.length === 0) {
+    throw new TypeError("A player id is required.");
+  }
+
+  const board = gameBoardFn();
+  const fleet = createFleet();
+  const shotHistory = [];
+
+  return {
+    id,
+    name: name || id,
+    board,
+    fleet,
+    shotHistory,
+    get remainingShipCount() {
+      return fleet.filter((ship) => !ship.isSunk()).length;
+    },
+    recordShot(row, column, result) {
+      shotHistory.push({ row, column, result });
+      return shotHistory.at(-1);
+    },
+  };
+}
+
+export function createMatchState(mode = GAME_MODES.COMPUTER) {
+  if (mode === GAME_MODES.PASS_AND_PLAY) {
+    return {
+      mode,
+      players: {
+        playerOne: createPlayerState("player-one", "Player 1"),
+        playerTwo: createPlayerState("player-two", "Player 2"),
+      },
+    };
+  }
+
+  return {
+    mode: GAME_MODES.COMPUTER,
+    players: {
+      player: createPlayerState("player", "Player"),
+      computer: createPlayerState("computer", "Computer"),
+    },
+  };
+}

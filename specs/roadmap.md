@@ -32,11 +32,11 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 4: Establish Pass-and-Play Data
 
-- [ ] Add a start-mode selector for computer or two-player pass-and-play.
-- [ ] Create isolated per-player board, ship, shot, and remaining-ship state.
-- [ ] Preserve the existing computer mode as the default flow.
+- [x] Add a start-mode selector for computer or two-player pass-and-play.
+- [x] Create isolated per-player board, ship, shot, and remaining-ship state.
+- [x] Preserve the existing computer mode as the default flow.
 
-**Exit check:** Switching to pass-and-play creates complete independent player state.
+**Exit check: Complete.** Switching to pass-and-play creates complete independent player state.
 
 ## Phase 5: Add Privacy Handoff
 

@@ -10,8 +10,28 @@ export const GAME_TURNS = Object.freeze({
   COMPUTER: "computer",
 });
 
-export function createGameState() {
-  return { phase: GAME_PHASES.PLACEMENT, turn: null };
+export const GAME_MODES = Object.freeze({
+  COMPUTER: "computer",
+  PASS_AND_PLAY: "pass-and-play",
+});
+
+export function createGameState(mode = GAME_MODES.COMPUTER) {
+  const gameMode = Object.values(GAME_MODES).includes(mode)
+    ? mode
+    : GAME_MODES.COMPUTER;
+  return {
+    phase: GAME_PHASES.PLACEMENT,
+    turn: null,
+    mode: gameMode,
+  };
+}
+
+export function setGameMode(gameState, mode) {
+  if (!gameState || !Object.values(GAME_MODES).includes(mode)) {
+    return false;
+  }
+  gameState.mode = mode;
+  return true;
 }
 
 export function beginBattle(gameState) {
