@@ -5,9 +5,16 @@ import { addplayerShipsManual } from "./addplayerShipsManual.js";
 import { addShipToCompBoard } from "./addShipToCompBoard.js";
 import { compAttackPlayer } from "./compAttackPlayer.js";
 import { addPlayerShipsRandom } from "./addPlayerShipsRandom.js";
-import { createGameState, GAME_MODES, setGameMode } from "./gameState.js";
+import {
+  createGameState,
+  enterPrivacyHandoff,
+  GAME_MODES,
+  GAME_TURNS,
+  setGameMode,
+} from "./gameState.js";
 import { requireElement } from "./dom.js";
 import { createMatchState } from "./playerState.js";
+import { createPrivacyHandoff } from "./privacyHandoff.js";
 
 const gameModeSelect = requireElement("#gameModeSelect");
 const selectedMode =
@@ -24,6 +31,7 @@ gameModeSelect.addEventListener("change", () => {
       : GAME_MODES.COMPUTER;
   setGameMode(gameState, nextMode);
   matchState = createMatchState(nextMode);
+  privacyHandoff.hide();
 });
 
 const player =
@@ -49,6 +57,35 @@ const sunkShipCounterPl = requireElement(".sunkShipCounterPl");
 const aiDifficultySelect = requireElement("#aiDifficultySelect");
 const aiDifficulty = aiDifficultySelect.value;
 
+const privacyHandoff = createPrivacyHandoff(gameState, () => {
+  gameStatus.textContent = "Game Start";
+  conditionSpace.textContent = "Players' Turn";
+  if (
+    gameState.mode === GAME_MODES.PASS_AND_PLAY &&
+    gameState.turn === GAME_TURNS.COMPUTER &&
+    typeof takeComputerTurn === "function"
+  ) {
+    takeComputerTurn();
+  }
+});
+
+function onFleetPlaced() {
+  if (gameState.mode !== GAME_MODES.PASS_AND_PLAY) {
+    return false;
+  }
+
+  if (
+    enterPrivacyHandoff(gameState, "Player 1") &&
+    privacyHandoff.show("Player 1")
+  ) {
+    gameStatus.textContent = "Pass the device to begin battle";
+    conditionSpace.textContent = "Privacy handoff";
+    return true;
+  }
+
+  return false;
+}
+
 createPlayerBoard(player.gameBoard);
 
 addShipToCompBoard(computer, computerFleet);
@@ -60,6 +97,15 @@ const takeComputerTurn = compAttackPlayer(
   gameStatus,
   conditionSpace,
   aiDifficulty,
+  (nextPlayer) => {
+    if (
+      enterPrivacyHandoff(gameState, nextPlayer) &&
+      privacyHandoff.show(nextPlayer)
+    ) {
+      gameStatus.textContent = "Pass the device to continue";
+      conditionSpace.textContent = "Privacy handoff";
+    }
+  },
 );
 
 createComputerBoard(
@@ -69,6 +115,15 @@ createComputerBoard(
   gameStatus,
   conditionSpace,
   takeComputerTurn,
+  (nextPlayer) => {
+    if (
+      enterPrivacyHandoff(gameState, nextPlayer) &&
+      privacyHandoff.show(nextPlayer)
+    ) {
+      gameStatus.textContent = "Pass the device to continue";
+      conditionSpace.textContent = "Privacy handoff";
+    }
+  },
 );
 
 addplayerShipsManual(
@@ -77,6 +132,7 @@ addplayerShipsManual(
   gameState,
   gameStatus,
   conditionSpace,
+  onFleetPlaced,
 );
 
 addPlayerShipsRandom(
@@ -85,4 +141,5 @@ addPlayerShipsRandom(
   gameState,
   gameStatus,
   conditionSpace,
+  onFleetPlaced,
 );

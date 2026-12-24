@@ -214,6 +214,35 @@ th {
   font-size: 2rem;
 }
 
+.privacyCurtain {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  background: #2196f3;
+  color: #000;
+}
+
+.privacyCurtain[hidden] {
+  display: none;
+}
+
+.privacyCurtainTitle {
+  font-size: 3rem;
+}
+
+.privacyCurtainAction {
+  min-width: 18rem;
+  min-height: 4.4rem;
+  padding: 1rem 2rem;
+  font-size: 2rem;
+  cursor: pointer;
+}
+
 .container > div.footer {
   grid-area: footer;
   text-align: center;

@@ -46,6 +46,7 @@ export function addplayerShipsManual(
   gameState,
   gameStatus,
   conditionSpace,
+  onFleetPlaced,
 ) {
   for (const control of manualControls) {
     const button = requireElement(control.button);
@@ -80,9 +81,14 @@ export function addplayerShipsManual(
           "black";
       }
 
-      if (isFleetPlaced(player, fleet) && beginBattle(gameState)) {
-        gameStatus.textContent = "Game Start";
-        conditionSpace.textContent = "Players' Turn";
+      if (isFleetPlaced(player, fleet)) {
+        if (typeof onFleetPlaced === "function" && onFleetPlaced()) {
+          return;
+        }
+        if (beginBattle(gameState)) {
+          gameStatus.textContent = "Game Start";
+          conditionSpace.textContent = "Players' Turn";
+        }
       }
     });
   }

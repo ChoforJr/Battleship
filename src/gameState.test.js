@@ -6,6 +6,8 @@ import {
   GAME_MODES,
   GAME_PHASES,
   GAME_TURNS,
+  completePrivacyHandoff,
+  enterPrivacyHandoff,
   setGameMode,
   setGameTurn,
 } from "./gameState.js";
@@ -33,6 +35,10 @@ describe("game state", () => {
       phase: GAME_PHASES.PLACEMENT,
       turn: null,
       mode: GAME_MODES.COMPUTER,
+      privacy: {
+        active: false,
+        nextPlayer: null,
+      },
     });
 
     expect(beginBattle(gameState)).toBe(true);
@@ -40,6 +46,10 @@ describe("game state", () => {
       phase: GAME_PHASES.BATTLE,
       turn: GAME_TURNS.PLAYER,
       mode: GAME_MODES.COMPUTER,
+      privacy: {
+        active: false,
+        nextPlayer: null,
+      },
     });
   });
 
@@ -56,7 +66,52 @@ describe("game state", () => {
       phase: GAME_PHASES.GAME_OVER,
       turn: null,
       mode: GAME_MODES.COMPUTER,
+      privacy: {
+        active: false,
+        nextPlayer: null,
+      },
     });
     expect(beginBattle(gameState)).toBe(false);
+  });
+
+  test("requires an explicit pass-device handoff in pass-and-play", () => {
+    const gameState = createGameState(GAME_MODES.PASS_AND_PLAY);
+
+    expect(enterPrivacyHandoff(gameState, "Player 1")).toBe(true);
+    expect(gameState.phase).toBe(GAME_PHASES.PASS_DEVICE);
+    expect(gameState.turn).toBeNull();
+    expect(gameState.privacy).toEqual({
+      active: true,
+      nextPlayer: "Player 1",
+    });
+
+    expect(beginBattle(gameState)).toBe(false);
+    expect(completePrivacyHandoff(gameState)).toBe(true);
+    expect(gameState.phase).toBe(GAME_PHASES.BATTLE);
+    expect(gameState.turn).toBe(GAME_TURNS.PLAYER);
+    expect(gameState.privacy).toEqual({
+      active: false,
+      nextPlayer: null,
+    });
+  });
+
+  test("computer mode never enters pass-device handoff", () => {
+    const gameState = createGameState();
+
+    expect(enterPrivacyHandoff(gameState, "Player 1")).toBe(false);
+    expect(completePrivacyHandoff(gameState)).toBe(false);
+    expect(gameState.phase).toBe(GAME_PHASES.PLACEMENT);
+  });
+
+  test("mode changes reset privacy handoff state", () => {
+    const gameState = createGameState(GAME_MODES.PASS_AND_PLAY);
+    enterPrivacyHandoff(gameState, "Player 2");
+
+    expect(setGameMode(gameState, GAME_MODES.COMPUTER)).toBe(true);
+    expect(gameState.phase).toBe(GAME_PHASES.PLACEMENT);
+    expect(gameState.privacy).toEqual({
+      active: false,
+      nextPlayer: null,
+    });
   });
 });

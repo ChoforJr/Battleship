@@ -1,5 +1,11 @@
 import { BOARD_COLUMNS, BOARD_ROWS } from "./boardCoordinates.js";
-import { GAME_PHASES, GAME_TURNS, endGame, setGameTurn } from "./gameState.js";
+import {
+  GAME_PHASES,
+  GAME_MODES,
+  GAME_TURNS,
+  endGame,
+  setGameTurn,
+} from "./gameState.js";
 import { requireElement } from "./dom.js";
 
 function createCell(className) {
@@ -31,6 +37,7 @@ export function createComputerBoard(
   gameStatus,
   conditionSpace,
   takeComputerTurn,
+  onPassTurn,
 ) {
   if (typeof takeComputerTurn !== "function") {
     throw new TypeError("A computer-turn handler is required.");
@@ -65,6 +72,14 @@ export function createComputerBoard(
             gameStatus.textContent = "GameOver Reload page to start new Game";
             return;
           }
+        }
+
+        if (
+          gameState.mode === GAME_MODES.PASS_AND_PLAY &&
+          typeof onPassTurn === "function"
+        ) {
+          onPassTurn("Player 2");
+          return;
         }
 
         setGameTurn(gameState, GAME_TURNS.COMPUTER);

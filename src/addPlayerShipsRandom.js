@@ -9,6 +9,7 @@ export function addPlayerShipsRandom(
   gameState,
   gameStatus,
   conditionSpace,
+  onFleetPlaced,
 ) {
   const randomButton = requireElement(".random");
   randomButton.addEventListener("click", () => {
@@ -27,9 +28,14 @@ export function addPlayerShipsRandom(
     for (const [row, column] of newCoordinates) {
       requireElement(`.${row}${column}player`).style.backgroundColor = "black";
     }
-    if (isFleetPlaced(player, fleet) && beginBattle(gameState)) {
-      gameStatus.textContent = "Game Start";
-      conditionSpace.textContent = "Players' Turn";
+    if (isFleetPlaced(player, fleet)) {
+      if (typeof onFleetPlaced === "function" && onFleetPlaced()) {
+        return;
+      }
+      if (beginBattle(gameState)) {
+        gameStatus.textContent = "Game Start";
+        conditionSpace.textContent = "Players' Turn";
+      }
     }
   });
 }

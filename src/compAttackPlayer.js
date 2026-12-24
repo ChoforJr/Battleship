@@ -1,4 +1,10 @@
-import { GAME_PHASES, GAME_TURNS, endGame, setGameTurn } from "./gameState.js";
+import {
+  GAME_PHASES,
+  GAME_MODES,
+  GAME_TURNS,
+  endGame,
+  setGameTurn,
+} from "./gameState.js";
 import { requireElement } from "./dom.js";
 import { chooseNextShot, createAIState, recordShotResult } from "./ai/index.js";
 
@@ -9,6 +15,7 @@ export function compAttackPlayer(
   gameStatus,
   conditionSpace,
   difficulty,
+  onPassTurn,
 ) {
   const aiState = createAIState(Math.random, difficulty);
 
@@ -43,6 +50,14 @@ export function compAttackPlayer(
         gameStatus.textContent = "GameOver Reload page to start new Game";
         return;
       }
+    }
+
+    if (
+      gameState.mode === GAME_MODES.PASS_AND_PLAY &&
+      typeof onPassTurn === "function"
+    ) {
+      onPassTurn("Player 1");
+      return;
     }
 
     setGameTurn(gameState, GAME_TURNS.PLAYER);
