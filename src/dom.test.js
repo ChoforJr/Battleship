@@ -1,4 +1,5 @@
 import { describe, expect, test } from "@jest/globals";
+import { readFileSync } from "node:fs";
 import { requireElement } from "./dom.js";
 
 describe("requireElement", () => {
@@ -13,5 +14,13 @@ describe("requireElement", () => {
     expect(() =>
       requireElement(".missing", { querySelector: () => null }),
     ).toThrow('Required DOM element ".missing" was not found.');
+  });
+
+  test("template provides Casual and Tactical AI difficulty choices", () => {
+    const template = readFileSync("src/template.html", "utf8");
+
+    expect(template).toContain('id="aiDifficultySelect"');
+    expect(template).toContain('value="casual">Casual</option>');
+    expect(template).toContain('value="tactical" selected>Tactical</option>');
   });
 });

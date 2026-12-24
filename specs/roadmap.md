@@ -24,11 +24,11 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 3: Add Optional AI Difficulty
 
-- [ ] Add a Casual/Tactical difficulty selector.
-- [ ] Mix random fallback shots with parity or heatmap weighting.
-- [ ] Verify difficulty behavior without changing the default single-player flow.
+- [x] Add a Casual/Tactical difficulty selector.
+- [x] Mix random fallback shots with parity or heatmap weighting.
+- [x] Verify difficulty behavior without changing the default single-player flow.
 
-**Exit check:** Difficulty changes AI behavior while invalid or repeated shots remain impossible.
+**Exit check: Complete.** Difficulty changes AI behavior while invalid or repeated shots remain impossible.
 
 ## Phase 4: Establish Pass-and-Play Data
 
