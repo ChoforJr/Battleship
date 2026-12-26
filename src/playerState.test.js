@@ -46,6 +46,34 @@ describe("player state", () => {
     expect(player.shotHistory).toHaveLength(1);
   });
 
+  test("records sunk shot metadata without changing basic shot records", () => {
+    const player = createPlayerState("player-one", "Player 1");
+
+    expect(player.recordShot("A", 0, "miss")).toEqual({
+      row: "A",
+      column: 0,
+      result: "miss",
+    });
+    expect(
+      player.recordShot("B", 1, "hit", {
+        sunk: true,
+        sunkCoordinates: [
+          ["B", 1],
+          ["B", 2],
+        ],
+      }),
+    ).toEqual({
+      row: "B",
+      column: 1,
+      result: "hit",
+      sunk: true,
+      sunkCoordinates: [
+        ["B", 1],
+        ["B", 2],
+      ],
+    });
+  });
+
   test("computer mode creates fresh human and computer state", () => {
     const computerMatch = createMatchState(GAME_MODES.COMPUTER);
 

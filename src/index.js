@@ -20,7 +20,6 @@ import {
   GAME_TURNS,
   beginBattle,
   setPlacementPlayer,
-  setGameMode,
 } from "./gameState.js";
 import { requireElement } from "./dom.js";
 import { createMatchState } from "./playerState.js";
@@ -28,6 +27,11 @@ import { createPrivacyHandoff } from "./privacyHandoff.js";
 import { createTouchInteractionState } from "./touchInteraction.js";
 import { getShipCoordinates } from "./boardCoordinates.js";
 import { isFleetPlaced } from "./fleet.js";
+import { createFeedbackPreferences } from "./feedbackPreferences.js";
+import { createGameFeedback } from "./feedback.js";
+import { createShotLogView } from "./shotLog.js";
+import { bindFeedbackControls } from "./feedbackControls.js";
+import { resetMatchForRematch } from "./rematch.js";
 
 const gameModeSelect = requireElement("#gameModeSelect");
 const selectedMode =
@@ -75,19 +79,63 @@ let computerFleet =
   selectedMode === GAME_MODES.PASS_AND_PLAY
     ? matchState.players.playerTwo.fleet
     : matchState.players.computer.fleet;
+
 const gameStatus = requireElement(".gameState");
 const conditionSpace = requireElement(".conditionSpace");
 const sunkShipCounterComp = requireElement(".sunkShipCounterComp");
 const sunkShipCounterPl = requireElement(".sunkShipCounterPl");
 const aiDifficultySelect = requireElement("#aiDifficultySelect");
-const aiDifficulty = aiDifficultySelect.value;
+const clearBoardButton = requireElement(".clearBoard");
+const rotateShipButton = requireElement(".rotateShip");
+const rematchButton = requireElement(".rematchButton");
 const touchInteraction = createTouchInteractionState();
+const feedbackPreferences = createFeedbackPreferences();
+const gameFeedback = createGameFeedback({ preferences: feedbackPreferences });
+const shotLogView = createShotLogView(
+  requireElement(".shotLogList"),
+  requireElement(".shotLogEmpty"),
+);
 let rotateDirection = "right";
 let updateManualShipButtons = () => {};
+let takeComputerTurn = () => {};
 
 function setBoardTitles(playerTitle, otherTitle) {
   requireElement(".playerBoardTitle").textContent = playerTitle;
   requireElement(".computerBoardTitle").textContent = otherTitle;
+}
+
+function showRematchAction(winnerName) {
+  const winner = winnerName || "Player";
+  rematchButton.hidden = false;
+  conditionSpace.textContent = `${winner} is the Winner`;
+  gameStatus.textContent = `${winner} is the winner. Play again to start a new match.`;
+}
+
+function handleShotResult(payload) {
+  const attacker = payload.attacker || "Player";
+  matchState.shotLog.addShot({
+    attacker,
+    row: payload.row,
+    column: payload.column,
+    result: payload.result,
+    sunk: payload.sunk,
+  });
+  shotLogView.render(matchState.shotLog.entries);
+  gameFeedback.handleShot(payload);
+}
+
+function handleGameOver({ winner } = {}) {
+  showRematchAction(winner);
+}
+
+function handlePassTurn(nextPlayer) {
+  if (
+    enterPrivacyHandoff(gameState, nextPlayer) &&
+    privacyHandoff.show(nextPlayer)
+  ) {
+    gameStatus.textContent = "Pass the device to continue";
+    conditionSpace.textContent = "Privacy handoff";
+  }
 }
 
 function onPassAndPlayBattleAttack(nextPlayer, pendingWinner) {
@@ -128,6 +176,8 @@ function setupPassAndPlayBattleBoard() {
         attackingPlayer: playerOne,
         defendingPlayer: playerTwo,
         touchState: touchInteraction,
+        onShotResult: handleShotResult,
+        onGameOver: handleGameOver,
       },
     );
     renderShotsOnBoard(playerTwo.shotHistory, ".playerBoard");
@@ -160,6 +210,8 @@ function setupPassAndPlayBattleBoard() {
         attackingPlayer: playerTwo,
         defendingPlayer: playerOne,
         touchState: touchInteraction,
+        onShotResult: handleShotResult,
+        onGameOver: handleGameOver,
       },
     );
     renderShotsOnBoard(playerTwo.shotHistory, ".playerBoard");
@@ -348,11 +400,7 @@ const privacyHandoff = createPrivacyHandoff(gameState, () => {
   ) {
     requireElement(".playerSpace").hidden = false;
     requireElement(".computerSpace").hidden = false;
-    conditionSpace.textContent =
-      gameState.winner === "Player 1"
-        ? "Player 1 is the Winner"
-        : "Player 2 is the Winner";
-    gameStatus.textContent = "GameOver Reload page to start new Game";
+    showRematchAction(gameState.winner);
     return;
   }
 
@@ -402,73 +450,24 @@ function onFleetPlaced() {
   return false;
 }
 
-createPlayerBoard(player.gameBoard);
-setupPlacementBoardListeners();
-
-if (gameState.mode === GAME_MODES.COMPUTER) {
-  addShipToCompBoard(computer, computerFleet);
-}
-
-let takeComputerTurn = compAttackPlayer(
-  player,
-  sunkShipCounterPl,
-  gameState,
-  gameStatus,
-  conditionSpace,
-  aiDifficulty,
-  (nextPlayer) => {
-    if (
-      enterPrivacyHandoff(gameState, nextPlayer) &&
-      privacyHandoff.show(nextPlayer)
-    ) {
-      gameStatus.textContent = "Pass the device to continue";
-      conditionSpace.textContent = "Privacy handoff";
-    }
-  },
-  { touchState: touchInteraction },
-);
-
-createComputerBoard(
-  computer,
-  sunkShipCounterComp,
-  gameState,
-  gameStatus,
-  conditionSpace,
-  takeComputerTurn,
-  (nextPlayer) => {
-    if (
-      enterPrivacyHandoff(gameState, nextPlayer) &&
-      privacyHandoff.show(nextPlayer)
-    ) {
-      gameStatus.textContent = "Pass the device to continue";
-      conditionSpace.textContent = "Privacy handoff";
-    }
-  },
-  { touchState: touchInteraction },
-);
-
-function resetComputerBoard() {
-  requireElement(".computerBoard").replaceChildren();
-  if (gameState.mode === GAME_MODES.COMPUTER) {
-    addShipToCompBoard(computer, computerFleet);
-  }
+function setupComputerController() {
+  const computerAttacker =
+    gameState.mode === GAME_MODES.COMPUTER
+      ? matchState.players.computer
+      : undefined;
   takeComputerTurn = compAttackPlayer(
     player,
     sunkShipCounterPl,
     gameState,
     gameStatus,
     conditionSpace,
-    aiDifficulty,
-    (nextPlayer) => {
-      if (
-        enterPrivacyHandoff(gameState, nextPlayer) &&
-        privacyHandoff.show(nextPlayer)
-      ) {
-        gameStatus.textContent = "Pass the device to continue";
-        conditionSpace.textContent = "Privacy handoff";
-      }
+    aiDifficultySelect.value,
+    handlePassTurn,
+    {
+      attackingPlayer: computerAttacker,
+      onShotResult: handleShotResult,
+      onGameOver: handleGameOver,
     },
-    { touchState: touchInteraction },
   );
   createComputerBoard(
     computer,
@@ -477,59 +476,85 @@ function resetComputerBoard() {
     gameStatus,
     conditionSpace,
     takeComputerTurn,
-    (nextPlayer) => {
-      if (
-        enterPrivacyHandoff(gameState, nextPlayer) &&
-        privacyHandoff.show(nextPlayer)
-      ) {
-        gameStatus.textContent = "Pass the device to continue";
-        conditionSpace.textContent = "Privacy handoff";
-      }
+    handlePassTurn,
+    {
+      touchState: touchInteraction,
+      attackingPlayer:
+        gameState.mode === GAME_MODES.PASS_AND_PLAY
+          ? matchState.players.playerOne
+          : matchState.players.player,
+      onShotResult: handleShotResult,
+      onGameOver: handleGameOver,
     },
-    { touchState: touchInteraction },
   );
 }
 
-updateManualShipButtons = addplayerShipsManual(
-  player,
-  playerFleet,
-  gameState,
-  getPlayerPlacement,
-  (_name, fleetShip) => {
-    touchInteraction.clearPlacement();
-    touchInteraction.setPlacement({
-      ship: fleetShip,
-      direction: rotateDirection,
-      valid: false,
-    });
-    gameStatus.textContent = `Selected ${fleetShip.name}; choose a board cell`;
-  },
-  (row, column) => {
-    commitPlacement(row, column, rotateDirection);
-  },
-  (row, column) => {
-    previewPlacement(row, column);
-  },
-);
+function startMatch(mode) {
+  gameFeedback.cleanup();
+  clearPlacementPreview();
+  clearPendingShot();
+  privacyHandoff.hide();
 
-addPlayerShipsRandom(
-  player,
-  playerFleet,
-  gameState,
-  gameStatus,
-  conditionSpace,
-  onFleetPlaced,
-  getPlayerPlacement,
-  () => updateManualShipButtons(),
-);
+  const reset = resetMatchForRematch({
+    gameState,
+    mode,
+    touchInteraction,
+  });
+  if (!reset) return;
 
-if (gameState.mode === GAME_MODES.PASS_AND_PLAY) {
-  requireElement(".computerSpace").hidden = true;
-  setBoardTitles("Player 1 Board", "Player 2 Board");
-  gameStatus.textContent = "Player 1: place all ships";
+  matchState = reset.matchState;
+  activePlacementId = reset.activePlacementId;
+  rematchButton.hidden = true;
+  shotLogView.render(matchState.shotLog.entries);
+
+  if (gameState.mode === GAME_MODES.PASS_AND_PLAY) {
+    player = matchState.players.playerOne.board;
+    playerFleet = matchState.players.playerOne.fleet;
+    computer = matchState.players.playerTwo.board;
+    computerFleet = matchState.players.playerTwo.fleet;
+    requireElement(".computerSpace").hidden = true;
+    setBoardTitles("Player 1 Board", "Player 2 Board");
+    gameStatus.textContent = "Player 1: place all ships";
+  } else {
+    player = matchState.players.player.board;
+    playerFleet = matchState.players.player.fleet;
+    computer = matchState.players.computer.board;
+    computerFleet = matchState.players.computer.fleet;
+    addShipToCompBoard(computer, computerFleet);
+    requireElement(".computerSpace").hidden = false;
+    setBoardTitles("Player Board", "Computer Board");
+    gameStatus.textContent = "Add all 10 ships to Begin the Game";
+  }
+
+  conditionSpace.textContent = "No Winner";
+  sunkShipCounterComp.textContent = "0";
+  sunkShipCounterPl.textContent = "0";
+  rotateDirection = "right";
+  rotateShipButton.textContent = "Rotate Ship";
+  rotateShipButton.setAttribute("aria-label", "Rotate ship horizontally");
+
+  createPlayerBoard(player.gameBoard);
+  updateManualShipButtons();
+  setupPlacementBoardListeners();
+  setupComputerController();
+  clearPlacementPreview();
+  clearPendingShot();
 }
 
-const clearBoardButton = requireElement(".clearBoard");
+bindFeedbackControls(feedbackPreferences, {
+  announce: (message) => {
+    gameStatus.textContent = message;
+  },
+  onSoundEnabled: () => {
+    gameFeedback.unlockAudio();
+  },
+});
+
+rematchButton.addEventListener("click", () => {
+  startMatch(gameState.mode);
+  document.querySelector('.playerBoard button[tabindex="0"]')?.focus();
+});
+
 clearBoardButton.addEventListener("click", () => {
   if (gameState.phase !== GAME_PHASES.PLACEMENT) return;
   const active = getPlayerPlacement();
@@ -545,7 +570,6 @@ clearBoardButton.addEventListener("click", () => {
   conditionSpace.textContent = "Placement";
 });
 
-const rotateShipButton = requireElement(".rotateShip");
 rotateShipButton.addEventListener("click", () => {
   if (gameState.phase !== GAME_PHASES.PLACEMENT) return;
   rotateDirection = rotateDirection === "right" ? "down" : "right";
@@ -571,37 +595,41 @@ gameModeSelect.addEventListener("change", () => {
     gameModeSelect.value === GAME_MODES.PASS_AND_PLAY
       ? GAME_MODES.PASS_AND_PLAY
       : GAME_MODES.COMPUTER;
-  setGameMode(gameState, nextMode);
-  matchState = createMatchState(nextMode);
-  activePlacementId =
-    nextMode === GAME_MODES.PASS_AND_PLAY ? "player-one" : "player";
-  privacyHandoff.hide();
-
-  if (nextMode === GAME_MODES.PASS_AND_PLAY) {
-    player = matchState.players.playerOne.board;
-    playerFleet = matchState.players.playerOne.fleet;
-    computer = matchState.players.playerTwo.board;
-    computerFleet = matchState.players.playerTwo.fleet;
-    requireElement(".computerBoard").replaceChildren();
-    requireElement(".computerSpace").hidden = true;
-    gameStatus.textContent = "Player 1: place all ships";
-    setBoardTitles("Player 1 Board", "Player 2 Board");
-  } else {
-    player = matchState.players.player.board;
-    playerFleet = matchState.players.player.fleet;
-    computer = matchState.players.computer.board;
-    computerFleet = matchState.players.computer.fleet;
-    computerFleet.forEach((fleetShip) => fleetShip.resetPlacement());
-    resetComputerBoard();
-    requireElement(".computerSpace").hidden = false;
-    gameStatus.textContent = "Add all 10 ships to Begin the Game";
-    setBoardTitles("Player Board", "Computer Board");
-  }
-
-  createPlayerBoard(player.gameBoard);
-  updateManualShipButtons();
-  clearPlacementPreview();
-  clearPendingShot();
-  setupPlacementBoardListeners();
-  conditionSpace.textContent = "Placement";
+  startMatch(nextMode);
 });
+
+startMatch(selectedMode);
+
+updateManualShipButtons = addplayerShipsManual(
+  player,
+  playerFleet,
+  gameState,
+  getPlayerPlacement,
+  (_name, fleetShip) => {
+    touchInteraction.clearPlacement();
+    touchInteraction.setPlacement({
+      ship: fleetShip,
+      direction: rotateDirection,
+      valid: false,
+    });
+    gameStatus.textContent = `Selected ${fleetShip.name}; choose a board cell`;
+  },
+  (row, column) => {
+    commitPlacement(row, column, rotateDirection);
+  },
+  (row, column) => {
+    previewPlacement(row, column);
+  },
+);
+updateManualShipButtons();
+
+addPlayerShipsRandom(
+  player,
+  playerFleet,
+  gameState,
+  gameStatus,
+  conditionSpace,
+  onFleetPlaced,
+  getPlayerPlacement,
+  () => updateManualShipButtons(),
+);

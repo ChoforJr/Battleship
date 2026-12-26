@@ -24,6 +24,28 @@
               <option value="tactical" selected>Tactical</option>
             </select>
           </div>
+          <div
+            class="feedbackControls"
+            role="group"
+            aria-label="Feedback preferences"
+          >
+            <button
+              class="soundToggle"
+              type="button"
+              aria-pressed="false"
+              aria-label="Sound feedback"
+            >
+              Sound: Off
+            </button>
+            <button
+              class="hapticToggle"
+              type="button"
+              aria-pressed="false"
+              aria-label="Haptic feedback"
+            >
+              Haptic: Off
+            </button>
+          </div>
           <h2>Add Ships</h2>
           <button
             class="random"
@@ -136,6 +158,19 @@
         <div class="condition">
           Condition: <span class="conditionSpace">No Winner</span>
         </div>
+        <button
+          class="rematchButton"
+          type="button"
+          aria-label="Play again with a new match"
+          hidden
+        >
+          Play Again
+        </button>
+        <section class="shotLog" aria-labelledby="shotLogTitle">
+          <h2 id="shotLogTitle">Recent shots</h2>
+          <p class="shotLogEmpty">No shots yet.</p>
+          <ol class="shotLogList" aria-live="off"></ol>
+        </section>
         <div class="playerSpace">
           <div class="boardFrame">
             <div class="letterGuide">

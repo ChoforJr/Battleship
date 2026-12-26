@@ -7,6 +7,7 @@ import {
 } from "./gameState.js";
 import { requireElement } from "./dom.js";
 import { chooseNextShot, createAIState, recordShotResult } from "./ai/index.js";
+import { markShotCell, markSunkShipCell } from "./feedback.js";
 
 export function compAttackPlayer(
   player,
@@ -16,10 +17,11 @@ export function compAttackPlayer(
   conditionSpace,
   difficulty,
   onPassTurn,
+  options = {},
 ) {
-  const aiState = createAIState(Math.random, difficulty);
+  const aiState = createAIState(options.random || Math.random, difficulty);
 
-  return function takeComputerTurn() {
+  function takeComputerTurn() {
     if (
       gameState.phase !== GAME_PHASES.BATTLE ||
       gameState.turn !== GAME_TURNS.COMPUTER
@@ -33,20 +35,71 @@ export function compAttackPlayer(
       throw new Error(`Unexpected computer attack result: ${result}`);
     }
     const lastAttack = player.lastAttack();
+    const sunk = result === "hit" && lastAttack?.sunk === true;
+    const sunkCoordinates =
+      sunk && Array.isArray(lastAttack?.sunkCoordinates)
+        ? lastAttack.sunkCoordinates
+        : undefined;
     recordShotResult(aiState, [row, column], {
       result,
-      sunk: lastAttack?.sunk === true,
-      sunkCoordinates: lastAttack?.sunkCoordinates,
+      sunk,
+      sunkCoordinates,
     });
 
+    if (
+      options.attackingPlayer &&
+      typeof options.attackingPlayer.recordShot === "function"
+    ) {
+      if (sunk) {
+        options.attackingPlayer.recordShot(row, column, result, {
+          sunk: true,
+          sunkCoordinates,
+        });
+      } else {
+        options.attackingPlayer.recordShot(row, column, result);
+      }
+    }
+
     const cell = requireElement(`.${row}${column}player`);
+    const cellState = sunk ? "sunk" : result;
     cell.style.backgroundColor = result === "hit" ? "red" : "white";
-    cell.dataset.state = result;
+    cell.dataset.state = cellState;
     cell.setAttribute(
       "aria-label",
-      `${cell.dataset.boardLabel}, ${row} ${column}, ${result}`,
+      `${cell.dataset.boardLabel}, ${row} ${column}, ${cellState}`,
     );
-    gameStatus.textContent = `Computer ${result} at ${row} ${column}`;
+    markShotCell(cell, { result, sunk });
+    const sunkCells =
+      sunk && sunkCoordinates
+        ? sunkCoordinates
+            .map(([sunkRow, sunkColumn]) => {
+              try {
+                return document.querySelector(`.${sunkRow}${sunkColumn}player`);
+              } catch {
+                return null;
+              }
+            })
+            .filter(Boolean)
+        : [];
+    for (const sunkCell of sunkCells) {
+      markSunkShipCell(sunkCell);
+    }
+
+    const attackerName = options.attackingPlayer?.name || "Computer";
+    const resultLabel = sunk ? "sunk a ship" : result;
+    gameStatus.textContent = `${attackerName} ${resultLabel} at ${row} ${column}`;
+    options.onShotResult?.({
+      attacker: attackerName,
+      row,
+      column,
+      result,
+      sunk,
+      sunkCoordinates,
+      cell,
+      sunkCells,
+      statusElement: conditionSpace,
+      gameStatus,
+    });
 
     if (result === "hit") {
       sunkShipCounterPl.textContent = `${player.anotherShipSunk.length}`;
@@ -54,7 +107,8 @@ export function compAttackPlayer(
         endGame(gameState);
         conditionSpace.textContent = "Computer is the Winner";
         gameStatus.textContent =
-          "Computer is the winner. Reload to start a new game.";
+          "Computer is the winner. Play again to start a new match.";
+        options.onGameOver?.({ winner: "Computer", gameState });
         return;
       }
     }
@@ -69,6 +123,9 @@ export function compAttackPlayer(
 
     setGameTurn(gameState, GAME_TURNS.PLAYER);
     conditionSpace.textContent = "Players' Turn";
-    gameStatus.textContent = `Your turn. Computer ${result} at ${row} ${column}.`;
-  };
+    gameStatus.textContent = `Your turn. Computer ${resultLabel} at ${row} ${column}.`;
+  }
+
+  takeComputerTurn.getAIState = () => aiState;
+  return takeComputerTurn;
 }

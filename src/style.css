@@ -75,6 +75,64 @@ button {
   outline-offset: -3px;
 }
 
+@keyframes feedbackHitPulse {
+  0% {
+    box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0.95);
+  }
+  45% {
+    box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.95);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+@keyframes feedbackMissPulse {
+  0% {
+    box-shadow: inset 0 0 0 0 rgba(0, 0, 0, 0.5);
+  }
+  50% {
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.4);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 rgba(0, 0, 0, 0);
+  }
+}
+
+@keyframes feedbackSunkPulse {
+  0% {
+    box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0.95);
+  }
+  40% {
+    box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.95);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+.feedback-hit {
+  animation: feedbackHitPulse 320ms ease-out 1;
+}
+
+.feedback-miss {
+  animation: feedbackMissPulse 240ms ease-out 1;
+}
+
+.feedback-sunk {
+  animation: feedbackSunkPulse 450ms ease-out 1;
+}
+
+.feedback-sunk-ship {
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.55);
+}
+
+.feedback-sunk-status {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
 .container {
   display: grid;
   grid-template-areas:
@@ -150,6 +208,33 @@ button {
 .aiDifficulty select {
   width: 10rem;
 }
+
+.feedbackControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.addShips .feedbackControls button {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  margin: 0;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.addShips .feedbackControls button[aria-pressed="true"] {
+  background-color: #d6f5d6;
+  border: 2px solid #1b5e20;
+}
+
+.addShips .feedbackControls button[aria-pressed="false"] {
+  background-color: #f5f5f5;
+  border: 2px solid #555;
+}
 .shipsInfo table {
   border-collapse: collapse;
   border: 0.2rem solid rgb(200, 200, 200);
@@ -185,6 +270,8 @@ th {
   grid-template-areas:
     "gameState gameState"
     "condition condition"
+    "rematch rematch"
+    "shotLog shotLog"
     "playerSpace computerSpace";
   grid-template-columns: 1fr 1fr;
   gap: 5px;
@@ -218,6 +305,62 @@ th {
 .content > div.condition span {
   font-size: 2rem;
   font-weight: bold;
+}
+
+.content > .rematchButton {
+  grid-area: rematch;
+  justify-self: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.8rem 1.6rem;
+  font-size: 1.6rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.rematchButton[hidden] {
+  display: none;
+}
+
+.shotLog {
+  grid-area: shotLog;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 13rem;
+  overflow-y: auto;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.65);
+}
+
+.shotLog[hidden] {
+  display: none;
+}
+
+.shotLog h2 {
+  font-size: 1.4rem;
+  margin: 0 0 0.4rem;
+  text-align: left;
+}
+
+.shotLogEmpty {
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
+
+.shotLogList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.shotLogList li {
+  font-size: 1.3rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .content > div.playerSpace {
@@ -413,6 +556,8 @@ a {
     grid-template-areas:
       "gameState"
       "condition"
+      "rematch"
+      "shotLog"
       "playerSpace"
       "computerSpace";
     grid-template-columns: minmax(0, 1fr);
@@ -529,5 +674,20 @@ a {
 
   .privacyCurtainAction {
     max-width: calc(100vw - 4rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback-hit,
+  .feedback-miss,
+  .feedback-sunk {
+    animation: none !important;
+  }
+
+  .feedback-hit,
+  .feedback-miss,
+  .feedback-sunk,
+  .feedback-sunk-ship {
+    box-shadow: none;
   }
 }

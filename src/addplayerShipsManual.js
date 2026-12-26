@@ -128,7 +128,7 @@ export function addplayerShipsManual(
 
     button.addEventListener("click", () => {
       if (gameState.phase !== GAME_PHASES.PLACEMENT) {
-        return alert("Reload Page If You Want To Reset Your Ships");
+        return alert("Placement is closed once battle starts.");
       }
       const fleetShip = getAvailableShip();
       if (!fleetShip) return alert(`Maximum ${control.name} Added`);
