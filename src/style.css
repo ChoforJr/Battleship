@@ -10,6 +10,63 @@ select {
   touch-action: manipulation;
 }
 
+button {
+  min-height: 44px;
+}
+
+.privacyCurtainAction,
+.addShips button,
+.aiDifficulty select,
+.gameMode select {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.shipPalette button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.placementHelp,
+.attackHelp {
+  font-size: 1.4rem;
+  line-height: 1.4;
+  margin: 0.8rem 0;
+}
+
+.shipPalette {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.shipPalette button {
+  width: 100%;
+  min-height: 44px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.shipPalette button:active {
+  cursor: grabbing;
+}
+
+.placementPreviewValid {
+  background-color: rgba(0, 128, 0, 0.65) !important;
+}
+
+.placementPreviewInvalid {
+  background-color: rgba(220, 80, 80, 0.75) !important;
+}
+
+.pendingShot {
+  outline: 3px solid yellow;
+  outline-offset: -3px;
+}
+
 .container {
   display: grid;
   grid-template-areas:
@@ -164,8 +221,9 @@ th {
 .playerBoard,
 .computerBoard {
   border: solid 1px black;
-  width: 100%;
-  max-width: 40rem;
+  width: 44.2rem;
+  min-width: 44.2rem;
+  max-width: none;
   aspect-ratio: 1;
   background-color: rgb(189, 189, 239);
   display: grid;
@@ -178,8 +236,8 @@ th {
 .computerBoard button {
   width: 100%;
   height: 100%;
-  min-width: 0;
-  min-height: 0;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   touch-action: manipulation;
   cursor: pointer;
@@ -201,9 +259,10 @@ th {
 
 .boardFrame {
   --coordinate-size: 3.8rem;
-  width: 44rem;
+  width: calc(44.4rem + var(--coordinate-size));
   max-width: 100%;
   min-width: 0;
+  overflow-x: auto;
 }
 
 .letterGuide {
@@ -212,9 +271,10 @@ th {
   background-color: #ffffff;
   display: grid;
   grid-template-columns: var(--coordinate-size) repeat(10, minmax(0, 1fr));
+  min-width: calc(var(--coordinate-size) + 44.4rem);
 }
 
-.letterGuide button {
+.letterGuide span {
   border: 0.1rem solid black;
   width: 100%;
   aspect-ratio: 1;
@@ -223,24 +283,63 @@ th {
 .numberGuide {
   border: solid 1px black;
   width: 100%;
-  background-color: #ffffff;
   display: grid;
   grid-template-columns: var(--coordinate-size) minmax(0, 1fr);
-  grid-template-rows: repeat(10, minmax(0, 1fr));
+  background-color: #ffffff;
+  position: relative;
+  min-width: calc(var(--coordinate-size) + 44.4rem);
 }
 
-.numberGuide button {
+.numberGuide span {
   border: 0.1rem solid black;
-  width: 100%;
-  height: 100%;
   padding: 0;
   font-size: 2rem;
+}
+
+.numberGuide > span {
+  position: absolute;
+  left: 0;
+  width: var(--coordinate-size);
+  height: 10%;
+  z-index: 2;
+  background-color: #ffffff;
+}
+
+.numberGuide > span:nth-child(1) {
+  top: 0;
+}
+.numberGuide > span:nth-child(2) {
+  top: 10%;
+}
+.numberGuide > span:nth-child(3) {
+  top: 20%;
+}
+.numberGuide > span:nth-child(4) {
+  top: 30%;
+}
+.numberGuide > span:nth-child(5) {
+  top: 40%;
+}
+.numberGuide > span:nth-child(6) {
+  top: 50%;
+}
+.numberGuide > span:nth-child(7) {
+  top: 60%;
+}
+.numberGuide > span:nth-child(8) {
+  top: 70%;
+}
+.numberGuide > span:nth-child(9) {
+  top: 80%;
+}
+.numberGuide > span:nth-child(10) {
+  top: 90%;
 }
 
 .numberGuide .playerBoard,
 .numberGuide .computerBoard {
   grid-column: 2;
-  grid-row: 1 / 11;
+  grid-row: 1;
 }
 
 .privacyCurtain {
@@ -296,6 +395,12 @@ a {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .content > div.playerSpace,
+  .content > div.computerSpace {
+    justify-self: stretch;
+    width: 100%;
+  }
+
   .container > div.content {
     grid-template-areas:
       "gameState"
@@ -336,7 +441,7 @@ a {
 
   .boardFrame {
     --coordinate-size: 3.2rem;
-    width: min(44rem, 100%);
+    width: 100%;
   }
 }
 
@@ -383,6 +488,7 @@ a {
 
   .boardFrame {
     --coordinate-size: 2.8rem;
+    width: 100%;
   }
 
   .letterGuide button,

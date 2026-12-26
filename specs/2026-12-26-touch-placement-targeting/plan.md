@@ -8,17 +8,17 @@
 
 ## 2. Upgrade manual placement
 
-1. Replace hover-only placement preview behavior with pointer-tap selection and a visible preview on the active player's board.
-2. Let the player select a ship and starting cell, preview all cells covered by the selected ship and direction, and confirm placement with a dedicated action.
-3. Preserve the existing coordinate/dropdown placement path as a compatible fallback for mouse and keyboard users.
+1. Replace hover-only placement and coordinate-dropdown behavior with draggable ship buttons and a visible preview on the active player's board.
+2. Let the player drag a ship onto a starting cell for immediate placement, or tap a ship and cell as a compatible tap fallback.
+3. Place a valid tap-selected ship immediately on the tapped cell; keep invalid placements rejected with a clear status message.
 4. Use the existing dedicated Rotate control to change the shared preview direction between horizontal and vertical and update it as a text/ARIA state toggle.
 5. Reuse existing board validation and fleet data so overlap, bounds, duplicate placement, and fleet completion behavior remain unchanged.
 
 ## 3. Add explicit touch attack confirmation
 
 1. Render a pending-target state when a touch or coarse-pointer user selects an unrepeated battle cell.
-2. Require a separate Confirm Shot action before calling `receiveAttack`; leave the selected cell uncommitted until confirmation.
-3. Ignore repeated confirmation or stale selection after a turn handoff and clear pending state immediately after a valid shot.
+2. Require a second tap on that same cell before calling `receiveAttack`; a tap on a different cell changes the pending target.
+3. Ignore repeated shots or stale selection after a turn handoff and clear pending state immediately after a valid shot.
 4. Preserve direct click attack behavior for fine-pointer devices unless project testing identifies it as an accidental-touch risk.
 
 ## 4. Improve touch sizing and board layout
@@ -29,7 +29,7 @@
 
 ## 5. Add deterministic coverage
 
-1. Add focused Jest tests for touch state transitions: preview, confirmation, cancellation, repeat protection, clear/reset, and turn handoff.
-2. Add or update DOM tests for placement and battle actions so explicit confirmation does not bypass existing game-state and turn guards.
+1. Add focused Jest tests for touch state transitions: preview, second-tap confirmation, cancellation, repeat protection, clear/reset, and turn handoff.
+2. Add or update DOM tests for placement and battle actions so tap-to-place and second-tap fire do not bypass existing game-state and turn guards.
 3. Verify no accidental placement or attack occurs from previewing or selecting a target; only the corresponding confirmation commits the action.
 4. Run the smallest relevant test set first, then `npm test`, `npm run build`, and available lint/format checks.

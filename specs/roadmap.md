@@ -73,12 +73,12 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 9: Improve Touch Placement and Targeting
 
-- [ ] Replace hover-only previews with tap or drag selection.
-- [ ] Add explicit touch targeting confirmation.
-- [ ] Add a dedicated Rotate toggle.
-- [ ] Enforce 44px minimum interactive targets.
+- [x] Replace hover-only previews with tap or drag selection.
+- [x] Add explicit touch targeting confirmation.
+- [x] Add a dedicated Rotate toggle.
+- [x] Enforce 44px minimum interactive targets.
 
-**Exit check:** Placement and firing work reliably on touch emulation without accidental activation.
+**Exit check: Complete.** Touch placement, targeting confirmation, rotation, and minimum target sizing pass the required mobile viewport checks.
 
 ## Phase 10: Add Keyboard and Screen-Reader Support
 

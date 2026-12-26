@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add reliable touch interaction for Battleship ship placement and battle targeting while preserving the existing computer and pass-and-play flows. Phase 9 is complete when touch users can preview and confirm placement or an attack, rotate ships explicitly, and use targets and controls without accidental activation or undersized targets.
+Add reliable touch interaction for Battleship ship placement and battle targeting while preserving the existing computer and pass-and-play flows. Phase 9 is complete when touch users can place ships and confirm attacks with clear gestures, rotate ships explicitly, and use targets and controls without accidental activation or undersized targets.
 
 ## Inferred roadmap scope
 
@@ -13,11 +13,11 @@ Add reliable touch interaction for Battleship ship placement and battle targetin
 
 ## Agreed decisions
 
-- Placement will support tap/drag preview selection and a dedicated confirmation action. Drag behavior may be implementation-defined so that an orderly tap flow remains available.
-- Battle targeting on touch/coarse-pointer devices will use a selected-cell preview followed by Confirm Shot.
+- Placement uses drag-and-drop; tapping a ship and then a valid board cell places it immediately as a fallback.
+- Battle targeting on touch/coarse-pointer devices uses a selected-cell preview followed by a second tap on that cell to fire.
 - Fine-pointer desktop clicking may remain a compatible direct attack path, while the shared game-state guards prevent invalid or repeated actions.
 - The existing `.rotateShip` control remains the dedicated Rotate toggle and updates between Horizontal/Vertical orientation.
-- Existing coordinate dropdown placement remains available and is not removed.
+- The old coordinate and direction dropdown placement controls are removed and replaced by a draggable ship palette.
 - Existing 10x10 CSS Grid, board sizing, safe-area padding, pass-and-play privacy, and computer-mode default behavior remain in scope for preservation.
 
 ## Constraints and context
@@ -31,8 +31,8 @@ Add reliable touch interaction for Battleship ship placement and battle targetin
 
 ## Included work
 
-- Touch/coarse-pointer placement preview and confirmation.
-- Pending-target confirmation for touch attacks.
+- Touch/coarse-pointer placement and target selection.
+- A second-tap confirmation for touch attacks without a separate confirmation control.
 - Dedicated Rotate toggle state and preview updates.
 - Reset of pending interaction state across board clear and handoff.
 - Responsive target sizing and accidental-activation protection.
@@ -41,7 +41,7 @@ Add reliable touch interaction for Battleship ship placement and battle targetin
 ## Deferred or out of scope
 
 - Online multiplayer and WebSocket work.
-- Keyboard arrow navigation and assistive markup beyond the existing touch/confirmation controls.
+- Keyboard arrow navigation and additional assistive markup beyond the existing touch controls.
 - Hit, miss, sink animations and sound or haptic settings.
 - Shot-log and rematch redesign.
 - Visual redesign and visual-theme changes.
@@ -51,4 +51,5 @@ Add reliable touch interaction for Battleship ship placement and battle targetin
 
 - Device emulation is sufficient for headless mobile validation of pointer behavior.
 - “44px minimum” refers to CSS pixels and applies to controls and board cells that accept player actions.
-- Tap preview is the primary touch interaction; drag can be offered only when it can reuse the same confirmation and validation state safely.
+- Drag-and-drop is the primary placement interaction; tapping a ship and valid cell is the fallback.
+- A second tap on a selected touch target is the attack confirmation gesture.

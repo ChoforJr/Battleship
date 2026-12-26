@@ -24,6 +24,9 @@ import {
 import { requireElement } from "./dom.js";
 import { createMatchState } from "./playerState.js";
 import { createPrivacyHandoff } from "./privacyHandoff.js";
+import { createTouchInteractionState } from "./touchInteraction.js";
+import { getShipCoordinates } from "./boardCoordinates.js";
+import { isFleetPlaced } from "./fleet.js";
 
 const gameModeSelect = requireElement("#gameModeSelect");
 const selectedMode =
@@ -77,6 +80,9 @@ const sunkShipCounterComp = requireElement(".sunkShipCounterComp");
 const sunkShipCounterPl = requireElement(".sunkShipCounterPl");
 const aiDifficultySelect = requireElement("#aiDifficultySelect");
 const aiDifficulty = aiDifficultySelect.value;
+const touchInteraction = createTouchInteractionState();
+let rotateDirection = "right";
+let updateManualShipButtons = () => {};
 
 function setBoardTitles(playerTitle, otherTitle) {
   requireElement(".playerBoardTitle").textContent = playerTitle;
@@ -120,6 +126,7 @@ function setupPassAndPlayBattleBoard() {
         nextPlayer: "Player 2",
         attackingPlayer: playerOne,
         defendingPlayer: playerTwo,
+        touchState: touchInteraction,
       },
     );
     renderShotsOnBoard(playerTwo.shotHistory, ".playerBoard");
@@ -151,6 +158,7 @@ function setupPassAndPlayBattleBoard() {
         nextPlayer: "Player 1",
         attackingPlayer: playerTwo,
         defendingPlayer: playerOne,
+        touchState: touchInteraction,
       },
     );
     renderShotsOnBoard(playerTwo.shotHistory, ".playerBoard");
@@ -163,7 +171,157 @@ function setupPassAndPlayBattleBoard() {
   }
 }
 
+function clearPlacementPreview(clearSelection = true) {
+  requireElement(".playerBoard")
+    .querySelectorAll(".placementPreviewValid, .placementPreviewInvalid")
+    .forEach((cell) =>
+      cell.classList.remove("placementPreviewValid", "placementPreviewInvalid"),
+    );
+  if (clearSelection) touchInteraction.clearPlacement();
+}
+
+function clearPendingShot() {
+  touchInteraction.clearShot();
+  for (const selector of [".playerBoard", ".computerBoard"]) {
+    requireElement(selector)
+      .querySelectorAll(".pendingShot")
+      .forEach((cell) => cell.classList.remove("pendingShot"));
+  }
+}
+
+function commitPlacement(row, column, direction) {
+  if (gameState.phase !== GAME_PHASES.PLACEMENT) return false;
+  const placement = touchInteraction.getPlacement();
+  const active = getPlayerPlacement();
+  const fleetShip = placement?.ship;
+  if (!fleetShip) {
+    gameStatus.textContent = "Drag or select a ship, then choose a board cell";
+    return false;
+  }
+
+  const result = active.board.addShip(fleetShip, row, column, direction);
+  if (result !== "Added") {
+    gameStatus.textContent =
+      result === "Invalid Direction"
+        ? "Ship does not fit in that direction"
+        : result;
+    return false;
+  }
+
+  for (const [shipRow, shipColumn] of active.board.recentlyAddedCoords) {
+    requireElement(`.${shipRow}${shipColumn}player`).style.backgroundColor =
+      "black";
+  }
+  updateManualShipButtons();
+  gameStatus.textContent = `${fleetShip.name} placed`;
+  conditionSpace.textContent = "Placement";
+  clearPlacementPreview();
+
+  if (isFleetPlaced(active.board, active.fleet)) {
+    if (
+      typeof onFleetPlaced === "function" &&
+      onFleetPlaced(active.board, active.fleet)
+    ) {
+      return true;
+    }
+    if (beginBattle(gameState)) {
+      gameStatus.textContent = "Game Start";
+      conditionSpace.textContent = "Players' Turn";
+    }
+  }
+  return true;
+}
+
+function previewPlacement(row, column) {
+  const placement = touchInteraction.getPlacement();
+  if (!placement?.ship) return false;
+  const nextPlacement = {
+    ...placement,
+    row,
+    column,
+    direction: rotateDirection,
+  };
+  const active = getPlayerPlacement();
+  const coordinates = getShipCoordinates(
+    nextPlacement.ship.length,
+    nextPlacement.row,
+    nextPlacement.column,
+    nextPlacement.direction,
+  );
+  const boardElement = requireElement(".playerBoard");
+
+  boardElement
+    .querySelectorAll(".placementPreviewValid, .placementPreviewInvalid")
+    .forEach((cell) =>
+      cell.classList.remove("placementPreviewValid", "placementPreviewInvalid"),
+    );
+
+  const occupied = new Set(
+    active.board.addedCoords.map(
+      ([occupiedRow, occupiedColumn]) => `${occupiedRow}${occupiedColumn}`,
+    ),
+  );
+  const isValid =
+    coordinates &&
+    coordinates.every(
+      ([coordinateRow, coordinateColumn]) =>
+        !occupied.has(`${coordinateRow}${coordinateColumn}`),
+    );
+
+  if (coordinates) {
+    for (const [coordinateRow, coordinateColumn] of coordinates) {
+      const cell = boardElement.querySelector(
+        `.${coordinateRow}${coordinateColumn}player`,
+      );
+      if (cell) {
+        cell.classList.add(
+          isValid ? "placementPreviewValid" : "placementPreviewInvalid",
+        );
+      }
+    }
+  }
+
+  touchInteraction.setPlacement({
+    ...nextPlacement,
+    valid: Boolean(isValid),
+  });
+  return Boolean(isValid);
+}
+
+function setupPlacementBoardListeners() {
+  if (gameState.phase !== GAME_PHASES.PLACEMENT) return;
+  const boardElement = requireElement(".playerBoard");
+  for (const button of boardElement.querySelectorAll("button")) {
+    button.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      previewPlacement(button.dataset.row, Number(button.dataset.column));
+    });
+
+    button.addEventListener("drop", (event) => {
+      event.preventDefault();
+      commitPlacement(
+        button.dataset.row,
+        Number(button.dataset.column),
+        rotateDirection,
+      );
+    });
+
+    button.addEventListener("click", () => {
+      if (!touchInteraction.getPlacement()?.ship) {
+        gameStatus.textContent = "Select a ship, then choose a board cell";
+        return;
+      }
+      if (previewPlacement(button.dataset.row, Number(button.dataset.column))) {
+        const placement = touchInteraction.getPlacement();
+        commitPlacement(placement.row, placement.column, placement.direction);
+      }
+    });
+  }
+}
+
 const privacyHandoff = createPrivacyHandoff(gameState, () => {
+  clearPendingShot();
+  clearPlacementPreview();
   if (
     gameState.mode === GAME_MODES.PASS_AND_PLAY &&
     gameState.phase === GAME_PHASES.PLACEMENT
@@ -173,6 +331,8 @@ const privacyHandoff = createPrivacyHandoff(gameState, () => {
     player = matchState.players.playerTwo.board;
     playerFleet = matchState.players.playerTwo.fleet;
     createPlayerBoard(player.gameBoard);
+    setupPlacementBoardListeners();
+    updateManualShipButtons();
     setBoardTitles("Player 2 Board", "Player 2 Board");
     requireElement(".computerSpace").hidden = true;
     gameStatus.textContent = "Player 2: place all ships";
@@ -241,6 +401,7 @@ function onFleetPlaced() {
 }
 
 createPlayerBoard(player.gameBoard);
+setupPlacementBoardListeners();
 
 if (gameState.mode === GAME_MODES.COMPUTER) {
   addShipToCompBoard(computer, computerFleet);
@@ -262,6 +423,7 @@ let takeComputerTurn = compAttackPlayer(
       conditionSpace.textContent = "Privacy handoff";
     }
   },
+  { touchState: touchInteraction },
 );
 
 createComputerBoard(
@@ -280,6 +442,7 @@ createComputerBoard(
       conditionSpace.textContent = "Privacy handoff";
     }
   },
+  { touchState: touchInteraction },
 );
 
 function resetComputerBoard() {
@@ -303,6 +466,7 @@ function resetComputerBoard() {
         conditionSpace.textContent = "Privacy handoff";
       }
     },
+    { touchState: touchInteraction },
   );
   createComputerBoard(
     computer,
@@ -320,17 +484,30 @@ function resetComputerBoard() {
         conditionSpace.textContent = "Privacy handoff";
       }
     },
+    { touchState: touchInteraction },
   );
 }
 
-addplayerShipsManual(
+updateManualShipButtons = addplayerShipsManual(
   player,
   playerFleet,
   gameState,
-  gameStatus,
-  conditionSpace,
-  onFleetPlaced,
   getPlayerPlacement,
+  (_name, fleetShip) => {
+    touchInteraction.clearPlacement();
+    touchInteraction.setPlacement({
+      ship: fleetShip,
+      direction: rotateDirection,
+      valid: false,
+    });
+    gameStatus.textContent = `Selected ${fleetShip.name}; choose a board cell`;
+  },
+  (row, column) => {
+    commitPlacement(row, column, rotateDirection);
+  },
+  (row, column) => {
+    previewPlacement(row, column);
+  },
 );
 
 addPlayerShipsRandom(
@@ -341,6 +518,7 @@ addPlayerShipsRandom(
   conditionSpace,
   onFleetPlaced,
   getPlayerPlacement,
+  () => updateManualShipButtons(),
 );
 
 if (gameState.mode === GAME_MODES.PASS_AND_PLAY) {
@@ -355,6 +533,9 @@ clearBoardButton.addEventListener("click", () => {
   const active = getPlayerPlacement();
   active.board.clearBoard(active.fleet);
   createPlayerBoard(active.board.gameBoard);
+  updateManualShipButtons();
+  clearPlacementPreview();
+  setupPlacementBoardListeners();
   gameStatus.textContent =
     gameState.mode === GAME_MODES.PASS_AND_PLAY
       ? `${activePlacementId === "player-one" ? "Player 1" : "Player 2"}: place all ships`
@@ -363,21 +544,20 @@ clearBoardButton.addEventListener("click", () => {
 });
 
 const rotateShipButton = requireElement(".rotateShip");
-let rotateDirection = "right";
 rotateShipButton.addEventListener("click", () => {
   if (gameState.phase !== GAME_PHASES.PLACEMENT) return;
   rotateDirection = rotateDirection === "right" ? "down" : "right";
-  for (const selector of [
-    "#dirPat",
-    "#dirSub",
-    "#dirDes",
-    "#dirBat",
-    "#dirCar",
-  ]) {
-    requireElement(selector).value = rotateDirection;
-  }
   rotateShipButton.textContent =
     rotateDirection === "right" ? "Rotate: Horizontal" : "Rotate: Vertical";
+  const placement = touchInteraction.getPlacement();
+  if (placement?.ship) {
+    touchInteraction.setPlacement({
+      ...placement,
+      direction: rotateDirection,
+      valid: false,
+    });
+    clearPlacementPreview(false);
+  }
 });
 
 gameModeSelect.addEventListener("change", () => {
@@ -413,5 +593,9 @@ gameModeSelect.addEventListener("change", () => {
   }
 
   createPlayerBoard(player.gameBoard);
+  updateManualShipButtons();
+  clearPlacementPreview();
+  clearPendingShot();
+  setupPlacementBoardListeners();
   conditionSpace.textContent = "Placement";
 });

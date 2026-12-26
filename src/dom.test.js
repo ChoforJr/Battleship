@@ -47,6 +47,18 @@ describe("requireElement", () => {
 
     expect(template).toContain('class="clearBoard"');
     expect(template).toContain('class="rotateShip"');
+    expect(template).toContain('class="shipPalette"');
+    expect(template).toContain("Touch: tap a target twice to fire");
+    expect(template).not.toContain('class="confirmPlacement"');
+    expect(template).not.toContain('class="confirmShot"');
+  });
+
+  test("template does not provide coordinate dropdown ship placement", () => {
+    const template = readFileSync("src/template.html", "utf8");
+
+    expect(template).not.toContain("coord1Pat");
+    expect(template).not.toContain("coord2Car");
+    expect(template).not.toContain('name="dirPat"');
   });
 
   test("board titles can be updated for local players", () => {

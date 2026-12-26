@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
 import { createComputerBoard, renderShotsOnBoard } from "./createBoards.js";
 import { GAME_MODES, GAME_PHASES, GAME_TURNS } from "./gameState.js";
+import { createTouchInteractionState } from "./touchInteraction.js";
 
 const originalDocument = globalThis.document;
 
@@ -35,6 +36,7 @@ function createButton() {
     style: {},
     classList: {
       add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
       contains: (name) => classes.has(name),
     },
     addEventListener(eventName, listener) {
@@ -131,6 +133,47 @@ describe("createComputerBoard", () => {
 
     expect(board.children[0].style.backgroundColor).toBe("red");
     expect(sunkCounter.textContent).toBe("1");
+  });
+
+  test("requires a second tap on the selected cell to fire on touch", () => {
+    const board = createBoardElement();
+    globalThis.document = {
+      createElement: createButton,
+      querySelector: () => board,
+    };
+    const target = {
+      anotherShipSunk: [],
+      receiveAttack: jest.fn(() => "miss"),
+    };
+    const touchState = createTouchInteractionState();
+
+    createComputerBoard(
+      target,
+      { textContent: "0" },
+      {
+        phase: GAME_PHASES.BATTLE,
+        turn: GAME_TURNS.PLAYER,
+        mode: GAME_MODES.COMPUTER,
+      },
+      { textContent: "" },
+      { textContent: "" },
+      () => {},
+      () => {},
+      { confirmTouchShots: true, touchState },
+    );
+
+    board.children[0].click();
+    expect(target.receiveAttack).not.toHaveBeenCalled();
+    expect(touchState.getShot()).not.toBeNull();
+
+    board.children[1].click();
+    expect(target.receiveAttack).not.toHaveBeenCalled();
+    expect(touchState.getShot()).toMatchObject({ row: "A", column: 1 });
+
+    board.children[1].click();
+    expect(target.receiveAttack).toHaveBeenCalledWith("A", 1);
+    expect(target.receiveAttack).toHaveBeenCalledTimes(1);
+    expect(touchState.getShot()).toBeNull();
   });
 });
 

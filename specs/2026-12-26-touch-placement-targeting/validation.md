@@ -3,27 +3,27 @@
 ## Automated acceptance criteria
 
 1. `npm test` passes with the existing suite and focused Phase 9 tests.
-2. Placement tests prove that selecting a ship and cell does not mutate the board until confirmation.
-3. Placement tests prove that confirming a valid preview adds the ship once and returns the board to a clean pending state.
+2. Placement tests prove that selecting a ship and valid cell places it exactly once.
+3. Placement tests prove that invalid previews do not mutate the board and keep the selected ship available.
 4. Placement tests prove that overlap, bounds, duplicate, and out-of-phase actions remain rejected and do not create a pending state.
 5. Clear Board and player handoff reset any selected ship, preview, pending target, and drag state.
-6. Battle tests prove that touching/coarse-pointer selecting a cell creates a pending target but does not call `receiveAttack` until Confirm Shot is activated.
+6. Battle tests prove that touching/coarse-pointer selecting a cell creates a pending target but does not call `receiveAttack` until the same cell is tapped again.
 7. Battle tests prove that repeated shots, stale pending targets, and actions outside the active battle turn do not attack or mutate turn state.
-8. Confirming a valid shot applies exactly one hit or miss, records it, and clears pending selection.
+8. Tapping a selected target again applies exactly one hit or miss, records it, and clears pending selection.
 9. Rotate behavior changes the placement preview and the existing placement controls between horizontal and vertical; no placement is committed merely by rotating.
 10. No board or control action is smaller than 44 by 44 CSS pixels at 375x812 or 390x844 emulation.
 11. `npm run build` succeeds and no horizontal page overflow is visible at 375x812 or 390x844.
 
 ## Manual and device checks
 
-- At 375x812 and 390x844, place a complete fleet by touch using preview and confirmation.
-- Tap a different direction or starting cell after previewing; the preview changes and no overlap or out-of-bounds ship is committed.
-- Rotate the ship, confirm placement, and verify the rendered ship uses the selected orientation.
-- In computer mode, select an attack cell and confirm it once. Repeated tapping must not produce a second shot.
+- At 375x812 and 390x844, place a complete fleet by touch by selecting a ship and tapping a valid cell, or dragging a ship to the board.
+- Try an overlap or out-of-bounds placement; verify it is rejected and the ship remains available.
+- Rotate the ship and verify the rendered ship uses the selected orientation.
+- In computer mode, tap an attack cell once to select it, then tap the same cell again to fire. Tapping a different cell should retarget without firing.
 - In pass-and-play mode, verify pending targets are cleared and hidden correctly across privacy handoffs and turn changes.
 - Verify Random, Clear Board, Rotate, mode selectors, and ship/action controls remain usable and at least 44px tall/wide.
 - Verify `touch-action: manipulation` prevents delayed/duplicate activation and there is no accidental activation while scrolling or dragging.
-- Confirm that only the dedicated confirmation action commits placement or touch targeting.
+- Confirm there are no separate Confirm Placement or Confirm Shot controls.
 
 ## Merge conditions
 

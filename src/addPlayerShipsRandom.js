@@ -11,6 +11,7 @@ export function addPlayerShipsRandom(
   conditionSpace,
   onFleetPlaced,
   getActivePlacement,
+  onFleetChanged,
 ) {
   const randomButton = requireElement(".random");
   randomButton.addEventListener("click", () => {
@@ -37,6 +38,7 @@ export function addPlayerShipsRandom(
     for (const [row, column] of newCoordinates) {
       requireElement(`.${row}${column}player`).style.backgroundColor = "black";
     }
+    if (typeof onFleetChanged === "function") onFleetChanged();
     if (isFleetPlaced(activeBoard, activeFleet)) {
       if (
         typeof onFleetPlaced === "function" &&
