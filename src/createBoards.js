@@ -20,6 +20,7 @@ function createCell(className) {
 
 export function createPlayerBoard(gameBoard) {
   const playerBoard = requireElement(".playerBoard");
+  playerBoard.classList.remove("attackBoard");
   playerBoard.replaceChildren();
   for (const row of BOARD_ROWS) {
     for (const column of BOARD_COLUMNS) {
@@ -27,6 +28,56 @@ export function createPlayerBoard(gameBoard) {
         throw new Error(`Invalid player board cell: ${row}${column}`);
       }
       playerBoard.appendChild(createCell(`${row}${column}player`));
+    }
+  }
+}
+
+export function createOwnBoard(gameBoard, boardSelector) {
+  const board = requireElement(boardSelector);
+  board.classList.remove("attackBoard");
+  board.replaceChildren();
+  for (const row of BOARD_ROWS) {
+    for (const column of BOARD_COLUMNS) {
+      if (!gameBoard[row] || gameBoard[row][column] === undefined) {
+        throw new Error(`Invalid board cell: ${row}${column}`);
+      }
+      board.appendChild(createCell(`${row}${column}`));
+    }
+  }
+}
+
+export function renderFleetOnBoard(gameBoard, boardSelector) {
+  const board = requireElement(boardSelector);
+  const buttons = Array.from(board.querySelectorAll("button"));
+  for (let rowIndex = 0; rowIndex < BOARD_ROWS.length; rowIndex += 1) {
+    const row = BOARD_ROWS[rowIndex];
+    for (
+      let columnIndex = 0;
+      columnIndex < BOARD_COLUMNS.length;
+      columnIndex += 1
+    ) {
+      const column = BOARD_COLUMNS[columnIndex];
+      const target = gameBoard[row]?.[column];
+      const button = buttons[rowIndex * BOARD_COLUMNS.length + columnIndex];
+      if (
+        button &&
+        target &&
+        typeof target === "object" &&
+        typeof target.isSunk === "function"
+      ) {
+        button.style.backgroundColor = "black";
+      }
+    }
+  }
+}
+
+export function renderShotsOnBoard(shots, boardSelector) {
+  const board = requireElement(boardSelector);
+
+  for (const shot of shots) {
+    const button = board.querySelector(`.${shot.row}${shot.column}`);
+    if (button) {
+      button.style.backgroundColor = shot.result === "hit" ? "red" : "white";
     }
   }
 }
@@ -39,19 +90,23 @@ export function createComputerBoard(
   conditionSpace,
   takeComputerTurn,
   onPassTurn,
+  options = {},
 ) {
   if (typeof takeComputerTurn !== "function") {
     throw new TypeError("A computer-turn handler is required.");
   }
 
-  const computerBoard = requireElement(".computerBoard");
+  const boardSelector = options.boardSelector || ".computerBoard";
+  const computerBoard = requireElement(boardSelector);
+  computerBoard.classList.add("attackBoard");
+  computerBoard.replaceChildren();
   for (const row of BOARD_ROWS) {
     for (const column of BOARD_COLUMNS) {
       const button = createCell(`${row}${column}`);
       button.addEventListener("click", () => {
         if (
           gameState.phase !== GAME_PHASES.BATTLE ||
-          gameState.turn !== GAME_TURNS.PLAYER
+          gameState.turn !== (options.expectedTurn || GAME_TURNS.PLAYER)
         ) {
           return;
         }
@@ -63,10 +118,38 @@ export function createComputerBoard(
         if (result !== "miss" && result !== "hit") {
           throw new Error(`Unexpected attack result: ${result}`);
         }
+        sunkShipCounterComp.textContent = `${computer.anotherShipSunk.length}`;
+        if (
+          options.attackingPlayer &&
+          typeof options.attackingPlayer.recordShot === "function"
+        ) {
+          options.attackingPlayer.recordShot(row, column, result);
+        }
+        if (
+          gameState.mode === GAME_MODES.PASS_AND_PLAY &&
+          options.attackingPlayer
+        ) {
+          gameStatus.textContent = `${options.attackingPlayer.name}: ${result}`;
+          conditionSpace.textContent = result === "hit" ? "Hit" : "Miss";
+        }
 
         button.style.backgroundColor = result === "hit" ? "red" : "white";
         if (result === "hit") {
-          sunkShipCounterComp.textContent = `${computer.anotherShipSunk.length}`;
+          if (
+            gameState.mode === GAME_MODES.PASS_AND_PLAY &&
+            options.defendingPlayer &&
+            options.defendingPlayer.remainingShipCount === 0
+          ) {
+            conditionSpace.textContent = "Match won";
+            gameStatus.textContent = `${options.attackingPlayer?.name || "Player"} wins`;
+            if (typeof onPassTurn === "function") {
+              onPassTurn(
+                options.attackingPlayer?.name || "Player",
+                options.attackingPlayer?.name || "Player",
+              );
+            }
+            return;
+          }
           if (computer.anotherShipSunk.length === 10) {
             endGame(gameState);
             conditionSpace.textContent = "Player is the Winner";
@@ -79,7 +162,7 @@ export function createComputerBoard(
           gameState.mode === GAME_MODES.PASS_AND_PLAY &&
           typeof onPassTurn === "function"
         ) {
-          onPassTurn("Player 2");
+          onPassTurn(options.nextPlayer || "Player 2");
           return;
         }
 

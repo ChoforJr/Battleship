@@ -135,4 +135,35 @@ describe("game state", () => {
     expect(isActivePlacementPlayer(gameState, "player-two")).toBe(true);
     expect(isActivePlacementPlayer(gameState, "player-one")).toBe(false);
   });
+
+  test("battle handoffs alternate pass-and-play turns", () => {
+    const gameState = createGameState(GAME_MODES.PASS_AND_PLAY);
+    expect(beginBattle(gameState)).toBe(true);
+    expect(gameState.turn).toBe(GAME_TURNS.PLAYER);
+
+    expect(enterPrivacyHandoff(gameState, "Player 2")).toBe(true);
+    expect(gameState.phase).toBe(GAME_PHASES.PASS_DEVICE);
+    expect(completePrivacyHandoff(gameState)).toBe(true);
+    expect(gameState.phase).toBe(GAME_PHASES.BATTLE);
+    expect(gameState.turn).toBe(GAME_TURNS.COMPUTER);
+
+    expect(enterPrivacyHandoff(gameState, "Player 1")).toBe(true);
+    expect(completePrivacyHandoff(gameState)).toBe(true);
+    expect(gameState.phase).toBe(GAME_PHASES.BATTLE);
+    expect(gameState.turn).toBe(GAME_TURNS.PLAYER);
+  });
+
+  test("preserves a winning player through the final privacy handoff", () => {
+    const gameState = createGameState(GAME_MODES.PASS_AND_PLAY);
+    expect(beginBattle(gameState)).toBe(true);
+
+    expect(enterPrivacyHandoff(gameState, "Player 2", "Player 2")).toBe(true);
+    expect(gameState.phase).toBe(GAME_PHASES.PASS_DEVICE);
+    expect(gameState.privacy.pendingWinner).toBe("Player 2");
+
+    expect(completePrivacyHandoff(gameState)).toBe(true);
+    expect(gameState.phase).toBe(GAME_PHASES.GAME_OVER);
+    expect(gameState.turn).toBeNull();
+    expect(gameState.winner).toBe("Player 2");
+  });
 });

@@ -127,6 +127,7 @@ th {
   font-size: 1.8rem;
   font-weight: bold;
 }
+
 .content > div.gameState {
   grid-area: gameState;
   font-size: 2rem;
@@ -163,7 +164,11 @@ th {
   align-content: space-around;
 }
 
-.computerBoard button:hover {
+.attackBoard button {
+  cursor: pointer;
+}
+
+.attackBoard button:hover {
   background-color: pink;
 }
 .playerBoard button,

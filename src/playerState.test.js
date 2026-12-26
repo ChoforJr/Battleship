@@ -34,6 +34,18 @@ describe("player state", () => {
     expect(playerTwo.remainingShipCount).toBe(initialCount);
   });
 
+  test("recordShot rejects repeated coordinates", () => {
+    const player = createPlayerState("player-one", "Player 1");
+
+    expect(player.recordShot("A", 0, "miss")).toEqual({
+      row: "A",
+      column: 0,
+      result: "miss",
+    });
+    expect(player.recordShot("A", 0, "hit")).toBe(false);
+    expect(player.shotHistory).toHaveLength(1);
+  });
+
   test("computer mode creates fresh human and computer state", () => {
     const computerMatch = createMatchState(GAME_MODES.COMPUTER);
 

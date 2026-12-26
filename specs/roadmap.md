@@ -56,11 +56,11 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 7: Add Pass-and-Play Battle Turns
 
-- [ ] Track shot history and remaining ship counts per player.
-- [ ] Insert privacy handoffs between battle attacks.
-- [ ] Cover pass-and-play turn transitions with deterministic tests.
+- [x] Track shot history and remaining ship counts per player.
+- [x] Insert privacy handoffs between battle attacks.
+- [x] Cover pass-and-play turn transitions with deterministic tests.
 
-**Exit check:** A complete two-player match alternates turns and correctly determines the winner.
+**Exit check: Complete.** A complete two-player match alternates turns and correctly determines the winner.
 
 ## Phase 8: Make Boards Mobile-Responsive
 

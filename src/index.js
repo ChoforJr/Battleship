@@ -1,6 +1,12 @@
 import "./style.css";
 
-import { createPlayerBoard, createComputerBoard } from "./createBoards.js";
+import {
+  createPlayerBoard,
+  createComputerBoard,
+  createOwnBoard,
+  renderFleetOnBoard,
+  renderShotsOnBoard,
+} from "./createBoards.js";
 import { addplayerShipsManual } from "./addplayerShipsManual.js";
 import { addShipToCompBoard } from "./addShipToCompBoard.js";
 import { compAttackPlayer } from "./compAttackPlayer.js";
@@ -72,6 +78,91 @@ const sunkShipCounterPl = requireElement(".sunkShipCounterPl");
 const aiDifficultySelect = requireElement("#aiDifficultySelect");
 const aiDifficulty = aiDifficultySelect.value;
 
+function setBoardTitles(playerTitle, otherTitle) {
+  requireElement(".playerBoardTitle").textContent = playerTitle;
+  requireElement(".computerBoardTitle").textContent = otherTitle;
+}
+
+function onPassAndPlayBattleAttack(nextPlayer, pendingWinner) {
+  if (
+    enterPrivacyHandoff(gameState, nextPlayer, pendingWinner) &&
+    privacyHandoff.show(nextPlayer)
+  ) {
+    gameStatus.textContent = pendingWinner
+      ? "Match won"
+      : `Pass the device to ${nextPlayer}`;
+    conditionSpace.textContent = "Privacy handoff";
+  }
+}
+
+function setupPassAndPlayBattleBoard() {
+  if (gameState.mode !== GAME_MODES.PASS_AND_PLAY) return;
+
+  requireElement(".playerSpace").hidden = false;
+  requireElement(".computerSpace").hidden = false;
+
+  if (gameState.turn === GAME_TURNS.PLAYER) {
+    const playerOne = matchState.players.playerOne;
+    const playerTwo = matchState.players.playerTwo;
+    createOwnBoard(playerOne.board.gameBoard, ".playerBoard");
+    renderFleetOnBoard(playerOne.board.gameBoard, ".playerBoard");
+    createComputerBoard(
+      playerTwo.board,
+      sunkShipCounterComp,
+      gameState,
+      gameStatus,
+      conditionSpace,
+      () => {},
+      onPassAndPlayBattleAttack,
+      {
+        boardSelector: ".computerBoard",
+        expectedTurn: GAME_TURNS.PLAYER,
+        nextPlayer: "Player 2",
+        attackingPlayer: playerOne,
+        defendingPlayer: playerTwo,
+      },
+    );
+    renderShotsOnBoard(playerTwo.shotHistory, ".playerBoard");
+    renderShotsOnBoard(playerOne.shotHistory, ".computerBoard");
+    sunkShipCounterPl.textContent = `${playerOne.board.anotherShipSunk.length}`;
+    sunkShipCounterComp.textContent = `${playerTwo.board.anotherShipSunk.length}`;
+    setBoardTitles("Player 1 Board", "Player 2 Board");
+    gameStatus.textContent = "Player 1: take your shot";
+    conditionSpace.textContent = "Player 1's Turn";
+    return;
+  }
+
+  if (gameState.turn === GAME_TURNS.COMPUTER) {
+    const playerOne = matchState.players.playerOne;
+    const playerTwo = matchState.players.playerTwo;
+    createOwnBoard(playerTwo.board.gameBoard, ".computerBoard");
+    renderFleetOnBoard(playerTwo.board.gameBoard, ".computerBoard");
+    createComputerBoard(
+      playerOne.board,
+      sunkShipCounterPl,
+      gameState,
+      gameStatus,
+      conditionSpace,
+      () => {},
+      onPassAndPlayBattleAttack,
+      {
+        boardSelector: ".playerBoard",
+        expectedTurn: GAME_TURNS.COMPUTER,
+        nextPlayer: "Player 1",
+        attackingPlayer: playerTwo,
+        defendingPlayer: playerOne,
+      },
+    );
+    renderShotsOnBoard(playerTwo.shotHistory, ".playerBoard");
+    renderShotsOnBoard(playerOne.shotHistory, ".computerBoard");
+    sunkShipCounterPl.textContent = `${playerOne.board.anotherShipSunk.length}`;
+    sunkShipCounterComp.textContent = `${playerTwo.board.anotherShipSunk.length}`;
+    setBoardTitles("Player 1 Board", "Player 2 Board");
+    gameStatus.textContent = "Player 2: take your shot";
+    conditionSpace.textContent = "Player 2's Turn";
+  }
+}
+
 const privacyHandoff = createPrivacyHandoff(gameState, () => {
   if (
     gameState.mode === GAME_MODES.PASS_AND_PLAY &&
@@ -82,9 +173,29 @@ const privacyHandoff = createPrivacyHandoff(gameState, () => {
     player = matchState.players.playerTwo.board;
     playerFleet = matchState.players.playerTwo.fleet;
     createPlayerBoard(player.gameBoard);
+    setBoardTitles("Player 2 Board", "Player 2 Board");
     requireElement(".computerSpace").hidden = true;
     gameStatus.textContent = "Player 2: place all ships";
     conditionSpace.textContent = "Placement";
+    return;
+  }
+
+  if (
+    gameState.mode === GAME_MODES.PASS_AND_PLAY &&
+    gameState.phase === GAME_PHASES.GAME_OVER
+  ) {
+    requireElement(".playerSpace").hidden = false;
+    requireElement(".computerSpace").hidden = false;
+    conditionSpace.textContent =
+      gameState.winner === "Player 1"
+        ? "Player 1 is the Winner"
+        : "Player 2 is the Winner";
+    gameStatus.textContent = "GameOver Reload page to start new Game";
+    return;
+  }
+
+  if (gameState.mode === GAME_MODES.PASS_AND_PLAY) {
+    setupPassAndPlayBattleBoard();
     return;
   }
 
@@ -123,6 +234,7 @@ function onFleetPlaced() {
     conditionSpace.textContent = "Players' Turn";
     requireElement(".playerSpace").hidden = false;
     requireElement(".computerSpace").hidden = false;
+    setupPassAndPlayBattleBoard();
     return true;
   }
   return false;
@@ -233,6 +345,7 @@ addPlayerShipsRandom(
 
 if (gameState.mode === GAME_MODES.PASS_AND_PLAY) {
   requireElement(".computerSpace").hidden = true;
+  setBoardTitles("Player 1 Board", "Player 2 Board");
   gameStatus.textContent = "Player 1: place all ships";
 }
 
@@ -286,6 +399,7 @@ gameModeSelect.addEventListener("change", () => {
     requireElement(".computerBoard").replaceChildren();
     requireElement(".computerSpace").hidden = true;
     gameStatus.textContent = "Player 1: place all ships";
+    setBoardTitles("Player 1 Board", "Player 2 Board");
   } else {
     player = matchState.players.player.board;
     playerFleet = matchState.players.player.fleet;
@@ -295,6 +409,7 @@ gameModeSelect.addEventListener("change", () => {
     resetComputerBoard();
     requireElement(".computerSpace").hidden = false;
     gameStatus.textContent = "Add all 10 ships to Begin the Game";
+    setBoardTitles("Player Board", "Computer Board");
   }
 
   createPlayerBoard(player.gameBoard);

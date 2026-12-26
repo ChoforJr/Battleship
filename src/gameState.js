@@ -45,6 +45,8 @@ export function setGameMode(gameState, mode) {
   gameState.privacy.active = false;
   gameState.privacy.nextPlayer = null;
   gameState.privacy.returnToPhase = null;
+  delete gameState.privacy.pendingWinner;
+  delete gameState.winner;
   return true;
 }
 
@@ -68,7 +70,7 @@ export function isActivePlacementPlayer(gameState, playerId) {
   );
 }
 
-export function enterPrivacyHandoff(gameState, nextPlayer) {
+export function enterPrivacyHandoff(gameState, nextPlayer, pendingWinner) {
   if (
     !gameState ||
     gameState.mode !== GAME_MODES.PASS_AND_PLAY ||
@@ -84,6 +86,11 @@ export function enterPrivacyHandoff(gameState, nextPlayer) {
   gameState.privacy.active = true;
   gameState.privacy.nextPlayer = nextPlayer;
   gameState.privacy.returnToPhase = returnToPhase;
+  if (typeof pendingWinner === "string" && pendingWinner.length > 0) {
+    gameState.privacy.pendingWinner = pendingWinner;
+  } else {
+    delete gameState.privacy.pendingWinner;
+  }
   return true;
 }
 
@@ -99,11 +106,15 @@ export function completePrivacyHandoff(gameState) {
 
   const nextPlayer = gameState.privacy.nextPlayer;
   const returnToPhase = gameState.privacy.returnToPhase;
+  const pendingWinner = gameState.privacy.pendingWinner;
   if (returnToPhase === GAME_PHASES.PLACEMENT) {
     gameState.phase = GAME_PHASES.PLACEMENT;
     gameState.turn = null;
     gameState.placementPlayer =
       nextPlayer === "Player 2" ? "player-two" : "player-one";
+  } else if (pendingWinner) {
+    endGame(gameState);
+    gameState.winner = pendingWinner;
   } else {
     gameState.phase = GAME_PHASES.BATTLE;
     gameState.turn =
@@ -134,12 +145,16 @@ export function setGameTurn(gameState, turn) {
   return true;
 }
 
-export function endGame(gameState) {
+export function endGame(gameState, winner) {
   if (!gameState) return false;
   gameState.phase = GAME_PHASES.GAME_OVER;
   gameState.turn = null;
   gameState.privacy.active = false;
   gameState.privacy.nextPlayer = null;
   gameState.privacy.returnToPhase = null;
+  delete gameState.privacy.pendingWinner;
+  if (typeof winner === "string" && winner.length > 0) {
+    gameState.winner = winner;
+  }
   return true;
 }
