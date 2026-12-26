@@ -64,12 +64,12 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 8: Make Boards Mobile-Responsive
 
-- [ ] Convert board sizing to CSS Grid with aspect-ratio constraints.
-- [ ] Use fluid cell sizing and prevent horizontal overflow at narrow widths.
-- [ ] Add compact HUD or drawer behavior for secondary status.
-- [ ] Include safe-area inset padding and mobile-friendly touch behavior.
+- [x] Convert board sizing to CSS Grid with aspect-ratio constraints.
+- [x] Use fluid cell sizing and prevent horizontal overflow at narrow widths.
+- [x] Add compact HUD or drawer behavior for secondary status.
+- [x] Include safe-area inset padding and mobile-friendly touch behavior.
 
-**Exit check:** Boards and controls are usable at 375x812 and 390x844.
+**Exit check: Complete.** Boards and controls are usable at 375x812 and 390x844.
 
 ## Phase 9: Improve Touch Placement and Targeting
 

@@ -3,24 +3,28 @@
 ## Acceptance Criteria
 
 1. At 375x812:
+
    - The document has no horizontal overflow.
    - The board shell and 10x10 grid remain fully visible or vertically reachable without horizontal scrolling.
    - Placement controls and ship/status information remain usable.
    - Existing privacy, placement, battle, and game-over states remain visible and operable.
 
 2. At 390x844:
+
    - The document has no horizontal overflow.
    - Board and control sizing is no smaller or larger than needed for a compact, usable layout.
    - Both player and opponent areas stack or resize cleanly according to the active game state.
    - Safe-area-aware padding prevents content from colliding with device cutout or edge regions.
 
 3. Board layout:
+
    - `.playerBoard` and `.computerBoard` are square 10x10 CSS Grid containers.
    - Each board uses fluid sizing with a bounded maximum width.
    - Board cells fill grid tracks evenly and do not introduce fixed overflow.
    - Coordinate guides align with their board within a narrow-screen layout.
 
 4. Controls and touch behavior:
+
    - Board cells and primary game controls support existing click/tap behavior.
    - Interactive elements use `touch-action: manipulation` where touch behavior is directly handled.
    - Mobile status and controls use compact inline/wrapped presentation rather than horizontal page expansion.
