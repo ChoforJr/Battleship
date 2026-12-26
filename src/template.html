@@ -3,13 +3,164 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050b14" />
     <title>Battleship</title>
   </head>
   <body>
-    <div class="container">
-      <div class="header">Battleship Game</div>
-      <div class="sideBar">
-        <div class="addShips">
+    <svg class="iconSprite" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="ship-patrol" viewBox="0 0 72 32">
+          <g
+            fill="currentColor"
+            fill-opacity=".16"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M7 18h54l-7 8H17z" />
+            <path d="M26 18v-6h15l6 6" />
+            <path d="M34 12V6m0 0h7" fill="none" />
+            <path d="M4 23h9M2 27h13" fill="none" opacity=".55" />
+          </g>
+        </symbol>
+
+        <symbol id="ship-submarine" viewBox="0 0 72 32">
+          <g
+            fill="currentColor"
+            fill-opacity=".16"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M8 18c5-5 14-7 25-7h15c5 0 9 2 12 5l4 2-4 2c-3 3-7 5-12 5H33c-11 0-20-2-25-7z"
+            />
+            <path d="M30 18v-7h12l3 7" />
+            <path d="M36 11V7h5l1 2" fill="none" />
+            <path d="M61 18h5m-5-4 4-2m-4 8 4 2" fill="none" />
+            <path d="M13 18h12m6 0h9" fill="none" opacity=".5" />
+            <path d="M17 13c-2 3-2 7 0 10" fill="none" opacity=".65" />
+          </g>
+        </symbol>
+
+        <symbol id="ship-destroyer" viewBox="0 0 72 32">
+          <g
+            fill="currentColor"
+            fill-opacity=".16"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 19h48l12-4-5 10H14z" />
+            <path d="M20 19v-6h10l5 4h10v2" />
+            <path d="M30 13V6l7 4" fill="none" />
+            <path d="M44 19v-4h8v4m-1-4h9" fill="none" />
+            <path d="M4 23h8M2 27h12" fill="none" opacity=".55" />
+            <circle
+              cx="38"
+              cy="17.5"
+              r="1.4"
+              fill="currentColor"
+              fill-opacity=".7"
+              stroke="none"
+            />
+          </g>
+        </symbol>
+
+        <symbol id="ship-battleship" viewBox="0 0 72 32">
+          <g
+            fill="currentColor"
+            fill-opacity=".16"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 19h49l11-3-5 9H14z" />
+            <path d="M20 19v-6h10l3-4h4l3 4h11v6" />
+            <path d="M37 9V4m-4 2h8" fill="none" />
+            <path d="M9 15h8v4H9zM53 16h8v3h-8z" />
+            <path d="M17 17H7m51 1h6" fill="none" />
+            <path d="M4 23h8M2 27h12" fill="none" opacity=".55" />
+          </g>
+        </symbol>
+
+        <symbol id="ship-carrier" viewBox="0 0 72 32">
+          <g
+            fill="currentColor"
+            fill-opacity=".16"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 15h56l6 5-6 6H13z" />
+            <path d="M11 15h43" fill="none" opacity=".55" />
+            <path d="M39 15v-6h10l2 6" />
+            <path d="M44 9V5m-3 0h8" fill="none" />
+            <path
+              d="M19 12l5-2 5 2-4 1v3h-2v-3z"
+              fill="currentColor"
+              fill-opacity=".42"
+            />
+            <path d="M4 18h6M2 22h9" fill="none" opacity=".55" />
+          </g>
+        </symbol>
+      </defs>
+    </svg>
+
+    <div class="container" data-active-board="player">
+      <header class="header">
+        <div class="brand">
+          <span class="brandMark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" role="presentation" focusable="false">
+              <circle
+                cx="24"
+                cy="24"
+                r="19"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <circle
+                cx="24"
+                cy="24"
+                r="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-dasharray="3 4"
+              />
+              <circle cx="24" cy="24" r="4" fill="currentColor" />
+              <path
+                d="M24 2v10M24 36v10M2 24h10M36 24h10"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+            </svg>
+          </span>
+          <div class="brandCopy">
+            <p class="eyebrow">Naval tactical console</p>
+            <h1>Battleship</h1>
+          </div>
+        </div>
+        <div class="headerMeta" aria-hidden="true">
+          <span class="signalDot"></span>
+          <span>Local command deck</span>
+          <span class="headerMetaDivider"></span>
+          <span>Sector 10×10</span>
+        </div>
+      </header>
+
+      <aside class="sideBar" aria-label="Mission controls">
+        <section class="addShips" aria-labelledby="deploymentTitle">
+          <h2 id="deploymentTitle">
+            Mission setup
+            <span class="sectionCode" aria-hidden="true">01</span>
+          </h2>
           <div class="gameMode">
             <label for="gameModeSelect">Game mode</label>
             <select id="gameModeSelect" name="gameMode">
@@ -46,145 +197,420 @@
               Haptic: Off
             </button>
           </div>
-          <h2>Add Ships</h2>
-          <button
-            class="random"
-            type="button"
-            aria-label="Place remaining ships randomly"
+
+          <div class="placementHeader">
+            <h2 id="placementTitle">
+              Fleet deployment
+              <span class="sectionCode" aria-hidden="true">02</span>
+            </h2>
+            <p class="placementSubhead">Add Ships</p>
+          </div>
+          <div
+            class="placementActions"
+            role="group"
+            aria-label="Placement actions"
           >
-            Random
-          </button>
-          <button
-            class="clearBoard"
-            type="button"
-            aria-label="Clear all placed ships"
-          >
-            Clear Board
-          </button>
-          <button
-            class="rotateShip"
-            type="button"
-            aria-label="Rotate ship horizontally"
-          >
-            Rotate Ship
-          </button>
+            <button
+              class="random"
+              type="button"
+              aria-label="Place remaining ships randomly"
+            >
+              Random
+            </button>
+            <button
+              class="clearBoard"
+              type="button"
+              aria-label="Clear all placed ships"
+            >
+              Clear Board
+            </button>
+            <button
+              class="rotateShip"
+              type="button"
+              aria-label="Rotate ship horizontally"
+            >
+              Rotate Ship
+            </button>
+          </div>
           <p class="placementHelp">
             Drag a ship to the board, or select it and choose a cell. Keyboard:
             focus the board, use arrow keys to move, then Enter or Space to
             place.
           </p>
           <div class="shipPalette" role="group" aria-label="Available ships">
-            <button class="addPatrolBoat" type="button" draggable="true">
-              Patrol Boat
+            <button
+              class="addPatrolBoat"
+              type="button"
+              draggable="true"
+              data-ship="patrol"
+              data-length="2"
+            >
+              <span class="shipIcon" aria-hidden="true">
+                <svg viewBox="0 0 72 32" focusable="false">
+                  <use href="#ship-patrol"></use>
+                </svg>
+              </span>
+              <span class="shipBody">
+                <span class="shipName">Patrol Boat</span>
+                <span class="shipMeta">Length 2 · ×4</span>
+                <span class="shipPips" aria-hidden="true"></span>
+              </span>
             </button>
-            <button class="addSubmarine" type="button" draggable="true">
-              Submarine
+            <button
+              class="addSubmarine"
+              type="button"
+              draggable="true"
+              data-ship="submarine"
+              data-length="3"
+            >
+              <span class="shipIcon" aria-hidden="true">
+                <svg viewBox="0 0 72 32" focusable="false">
+                  <use href="#ship-submarine"></use>
+                </svg>
+              </span>
+              <span class="shipBody">
+                <span class="shipName">Submarine</span>
+                <span class="shipMeta">Length 3 · ×1</span>
+                <span class="shipPips" aria-hidden="true"></span>
+              </span>
             </button>
-            <button class="addDestroyer" type="button" draggable="true">
-              Destroyer
+            <button
+              class="addDestroyer"
+              type="button"
+              draggable="true"
+              data-ship="destroyer"
+              data-length="3"
+            >
+              <span class="shipIcon" aria-hidden="true">
+                <svg viewBox="0 0 72 32" focusable="false">
+                  <use href="#ship-destroyer"></use>
+                </svg>
+              </span>
+              <span class="shipBody">
+                <span class="shipName">Destroyer</span>
+                <span class="shipMeta">Length 3 · ×2</span>
+                <span class="shipPips" aria-hidden="true"></span>
+              </span>
             </button>
-            <button class="addBattleship" type="button" draggable="true">
-              Battleship
+            <button
+              class="addBattleship"
+              type="button"
+              draggable="true"
+              data-ship="battleship"
+              data-length="4"
+            >
+              <span class="shipIcon" aria-hidden="true">
+                <svg viewBox="0 0 72 32" focusable="false">
+                  <use href="#ship-battleship"></use>
+                </svg>
+              </span>
+              <span class="shipBody">
+                <span class="shipName">Battleship</span>
+                <span class="shipMeta">Length 4 · ×2</span>
+                <span class="shipPips" aria-hidden="true"></span>
+              </span>
             </button>
-            <button class="addCarrier" type="button" draggable="true">
-              Carrier
+            <button
+              class="addCarrier"
+              type="button"
+              draggable="true"
+              data-ship="carrier"
+              data-length="5"
+            >
+              <span class="shipIcon" aria-hidden="true">
+                <svg viewBox="0 0 72 32" focusable="false">
+                  <use href="#ship-carrier"></use>
+                </svg>
+              </span>
+              <span class="shipBody">
+                <span class="shipName">Carrier</span>
+                <span class="shipMeta">Length 5 · ×1</span>
+                <span class="shipPips" aria-hidden="true"></span>
+              </span>
             </button>
           </div>
-        </div>
-        <div class="shipsInfo">
-          <h2>Ships Info</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Length</th>
-                <th>Quantity</th>
-              </tr>
-            </thead>
+        </section>
 
-            <tbody>
-              <tr>
-                <td>Patrol Boat</td>
-                <td>2</td>
-                <td>4</td>
-              </tr>
-              <tr>
-                <td>Submarine</td>
-                <td>3</td>
-                <td>1</td>
-              </tr>
-              <tr>
-                <td>Destroyer</td>
-                <td>3</td>
-                <td>2</td>
-              </tr>
-              <tr>
-                <td>Battleship</td>
-                <td>4</td>
-                <td>2</td>
-              </tr>
-              <tr>
-                <td>Carrier</td>
-                <td>5</td>
-                <td>1</td>
-              </tr>
-            </tbody>
+        <section class="shipsInfo" aria-labelledby="shipsInfoTitle">
+          <h2 id="shipsInfoTitle">
+            Ships info
+            <span class="sectionCode" aria-hidden="true">03</span>
+          </h2>
+          <div class="shipsInfoTableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Length</th>
+                  <th scope="col">Quantity</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="tableShipName">
+                      <svg
+                        class="tableShipIcon"
+                        viewBox="0 0 72 32"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use href="#ship-patrol"></use>
+                      </svg>
+                      Patrol Boat
+                    </span>
+                  </td>
+                  <td>2</td>
+                  <td>4</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="tableShipName">
+                      <svg
+                        class="tableShipIcon"
+                        viewBox="0 0 72 32"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use href="#ship-submarine"></use>
+                      </svg>
+                      Submarine
+                    </span>
+                  </td>
+                  <td>3</td>
+                  <td>1</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="tableShipName">
+                      <svg
+                        class="tableShipIcon"
+                        viewBox="0 0 72 32"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use href="#ship-destroyer"></use>
+                      </svg>
+                      Destroyer
+                    </span>
+                  </td>
+                  <td>3</td>
+                  <td>2</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="tableShipName">
+                      <svg
+                        class="tableShipIcon"
+                        viewBox="0 0 72 32"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use href="#ship-battleship"></use>
+                      </svg>
+                      Battleship
+                    </span>
+                  </td>
+                  <td>4</td>
+                  <td>2</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="tableShipName">
+                      <svg
+                        class="tableShipIcon"
+                        viewBox="0 0 72 32"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use href="#ship-carrier"></use>
+                      </svg>
+                      Carrier
+                    </span>
+                  </td>
+                  <td>5</td>
+                  <td>1</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td>30</td>
+                  <td>10</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+      </aside>
 
-            <tfoot>
-              <tr>
-                <td>Total</td>
-                <td>30</td>
-                <td>10</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </div>
-      <div class="content">
+      <main class="content">
         <div class="privacyCurtain" hidden>
-          <h2 class="privacyCurtainTitle">Pass the device</h2>
-          <button class="privacyCurtainAction" type="button">
-            Reveal my board
+          <div class="privacyCurtainCard">
+            <span class="privacyCurtainSigil" aria-hidden="true">
+              <svg viewBox="0 0 64 64" role="presentation" focusable="false">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="27"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-dasharray="4 5"
+                />
+                <path
+                  d="M32 12v40M12 32h40"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                />
+                <circle cx="32" cy="32" r="6" fill="currentColor" />
+              </svg>
+            </span>
+            <p class="privacyCurtainEyebrow">Secure handoff</p>
+            <h2 class="privacyCurtainTitle">Pass the device</h2>
+            <p class="privacyCurtainNote">
+              Hand the device to the next player and keep the screen hidden
+              until they are ready. Fleet positions stay concealed until you
+              reveal the board.
+            </p>
+            <button class="privacyCurtainAction" type="button">
+              Reveal my board
+            </button>
+            <p class="privacyCurtainDetail">
+              Only the active player should view the next screen.
+            </p>
+          </div>
+        </div>
+
+        <div class="hud">
+          <div class="hudPanel">
+            <div class="hudTopline">
+              <p class="hudLabel">
+                <span class="hudBeacon" aria-hidden="true"></span>
+                Combat status
+              </p>
+              <span class="hudTelemetry" aria-hidden="true">LINK · STABLE</span>
+            </div>
+            <div
+              class="gameState"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              Add all 10 ships to Begin the Game
+            </div>
+            <div class="condition">
+              <span class="conditionLabel">Condition</span>
+              <span class="conditionSpace">No Winner</span>
+            </div>
+            <div class="hudReticle" aria-hidden="true">
+              <svg viewBox="0 0 64 64" focusable="false">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="27"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1"
+                  stroke-dasharray="3 5"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="7"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1"
+                />
+                <path
+                  d="M32 2v14M32 48v14M2 32h14M48 32h14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1"
+                />
+                <circle cx="32" cy="32" r="2.5" fill="currentColor" />
+              </svg>
+            </div>
+          </div>
+          <button
+            class="rematchButton"
+            type="button"
+            aria-label="Play again with a new match"
+            hidden
+          >
+            Play Again
           </button>
         </div>
-        <div
-          class="gameState"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          Add all 10 ships to Begin the Game
+
+        <div class="boardSwitch" role="group" aria-label="Board view">
+          <button
+            class="boardSwitchButton is-active"
+            type="button"
+            data-board-view="player"
+            aria-pressed="true"
+          >
+            Fleet
+          </button>
+          <button
+            class="boardSwitchButton"
+            type="button"
+            data-board-view="computer"
+            aria-pressed="false"
+          >
+            Target
+          </button>
         </div>
-        <div class="condition">
-          Condition: <span class="conditionSpace">No Winner</span>
-        </div>
-        <button
-          class="rematchButton"
-          type="button"
-          aria-label="Play again with a new match"
-          hidden
-        >
-          Play Again
-        </button>
-        <section class="shotLog" aria-labelledby="shotLogTitle">
-          <h2 id="shotLogTitle">Recent shots</h2>
+
+        <details class="shotLog" open aria-labelledby="shotLogTitle">
+          <summary class="shotLogSummary">
+            <span id="shotLogTitle" class="shotLogTitle">Recent shots</span>
+            <span class="shotLogHint">Last 8</span>
+          </summary>
           <p class="shotLogEmpty">No shots yet.</p>
           <ol class="shotLogList" aria-live="off"></ol>
-        </section>
-        <div class="playerSpace">
+        </details>
+
+        <section class="playerSpace" aria-labelledby="playerBoardTitle">
+          <div class="boardZoneHeader">
+            <div class="boardZoneTitleGroup">
+              <p class="boardKicker">Fleet view</p>
+              <!-- prettier-ignore -->
+              <h3 class="playerBoardTitle" id="playerBoardTitle">Player Board</h3>
+            </div>
+            <div class="sunkChip">
+              <span class="sunkChipLabel">Ships sunk</span>
+              <span class="sunkChipValue sunkShipCounterPl">0</span>
+            </div>
+          </div>
           <div class="boardFrame">
-            <div class="letterGuide">
-              <span aria-hidden="true"></span>
-              <span aria-hidden="true">A</span>
-              <span aria-hidden="true">B</span>
-              <span aria-hidden="true">C</span>
-              <span aria-hidden="true">D</span>
-              <span aria-hidden="true">E</span>
-              <span aria-hidden="true">F</span>
-              <span aria-hidden="true">G</span>
-              <span aria-hidden="true">H</span>
-              <span aria-hidden="true">I</span>
-              <span aria-hidden="true">J</span>
+            <div class="letterGuide" aria-hidden="true">
+              <span></span>
+              <span>A</span>
+              <span>B</span>
+              <span>C</span>
+              <span>D</span>
+              <span>E</span>
+              <span>F</span>
+              <span>G</span>
+              <span>H</span>
+              <span>I</span>
+              <span>J</span>
             </div>
             <div class="numberGuide">
               <span aria-hidden="true">0</span>
@@ -200,27 +626,38 @@
               <div class="playerBoard"></div>
             </div>
           </div>
-          <h3 class="playerBoardTitle" id="playerBoardTitle">Player Board</h3>
-          <h3>Ships Sunk: <span class="sunkShipCounterPl">0</span></h3>
-        </div>
-        <div class="computerSpace">
+        </section>
+
+        <section class="computerSpace" aria-labelledby="computerBoardTitle">
+          <div class="boardZoneHeader">
+            <div class="boardZoneTitleGroup">
+              <p class="boardKicker">Target view</p>
+              <h3 class="computerBoardTitle" id="computerBoardTitle">
+                Computer Board
+              </h3>
+            </div>
+            <div class="sunkChip">
+              <span class="sunkChipLabel">Ships sunk</span>
+              <span class="sunkChipValue sunkShipCounterComp">0</span>
+            </div>
+          </div>
           <p class="attackHelp">
             Touch: tap a target twice to fire. Mouse: click once. Keyboard:
             focus the target board, use arrow keys to move, then Enter or Space.
           </p>
           <div class="boardFrame">
-            <div class="letterGuide">
-              <span aria-hidden="true"></span>
-              <span aria-hidden="true">A</span>
-              <span aria-hidden="true">B</span>
-              <span aria-hidden="true">C</span>
-              <span aria-hidden="true">D</span>
-              <span aria-hidden="true">E</span>
-              <span aria-hidden="true">F</span>
-              <span aria-hidden="true">G</span>
-              <span aria-hidden="true">H</span>
-              <span aria-hidden="true">I</span>
-              <span aria-hidden="true">J</span>
+            <div class="letterGuide" aria-hidden="true">
+              <span></span>
+              <span>A</span>
+              <span>B</span>
+              <span>C</span>
+              <span>D</span>
+              <span>E</span>
+              <span>F</span>
+              <span>G</span>
+              <span>H</span>
+              <span>I</span>
+              <span>J</span>
             </div>
             <div class="numberGuide">
               <span aria-hidden="true">0</span>
@@ -236,13 +673,10 @@
               <div class="computerBoard"></div>
             </div>
           </div>
-          <h3 class="computerBoardTitle" id="computerBoardTitle">
-            Computer Board
-          </h3>
-          <h3>Ships Sunk: <span class="sunkShipCounterComp">0</span></h3>
-        </div>
-      </div>
-      <div class="footer">
+        </section>
+      </main>
+
+      <footer class="footer">
         <p>
           Learn About the
           <a href="https://en.wikipedia.org/wiki/Battleship_(game)">Game</a>
@@ -250,7 +684,7 @@
         <p>
           <a href="https://github.com/ChoforJr/Battleship">Author</a>
         </p>
-      </div>
+      </footer>
     </div>
   </body>
 </html>

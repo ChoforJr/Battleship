@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
-import { createComputerBoard, renderShotsOnBoard } from "./createBoards.js";
+import {
+  createComputerBoard,
+  getShipTypeFromName,
+  renderShotsOnBoard,
+} from "./createBoards.js";
 import { GAME_MODES, GAME_PHASES, GAME_TURNS } from "./gameState.js";
 import { createTouchInteractionState } from "./touchInteraction.js";
 
@@ -132,7 +136,8 @@ describe("createComputerBoard", () => {
     expect(target.receiveAttack).toHaveBeenCalledWith("A", 0);
     expect(attackingPlayer.recordShot).toHaveBeenCalledWith("A", 0, "miss");
     expect(onPassTurn).toHaveBeenCalledWith("Player 1");
-    expect(board.children[0].style.backgroundColor).toBe("white");
+    expect(board.children[0].dataset.state).toBe("miss");
+    expect(board.children[0].dataset.feedback).toBe("miss");
     expect(gameStatus.textContent).toBe("Player 2: Miss at A 0");
     expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, miss");
     expect(gameState.mode).toBe(GAME_MODES.PASS_AND_PLAY);
@@ -165,7 +170,8 @@ describe("createComputerBoard", () => {
     );
     board.children[0].click();
 
-    expect(board.children[0].style.backgroundColor).toBe("red");
+    expect(board.children[0].dataset.state).toBe("hit");
+    expect(board.children[0].dataset.feedback).toBe("hit");
     expect(sunkCounter.textContent).toBe("1");
     expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, hit");
   });
@@ -360,8 +366,10 @@ describe("renderShotsOnBoard", () => {
       ".board",
     );
 
-    expect(board.children[0].style.backgroundColor).toBe("red");
-    expect(board.children[12].style.backgroundColor).toBe("white");
+    expect(board.children[0].dataset.state).toBe("hit");
+    expect(board.children[12].dataset.state).toBe("miss");
+    expect(board.children[0].dataset.feedback).toBe("hit");
+    expect(board.children[12].dataset.feedback).toBe("miss");
     expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, hit");
     expect(board.children[12]["aria-label"]).toBe("Opponent board, B 2, miss");
   });
@@ -407,5 +415,17 @@ describe("renderShotsOnBoard", () => {
       true,
     );
     expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, sunk");
+  });
+});
+
+describe("getShipTypeFromName", () => {
+  test("maps fleet ship names to distinct visual types", () => {
+    expect(getShipTypeFromName("Patrol Boat 1")).toBe("patrol");
+    expect(getShipTypeFromName("Submarine 1")).toBe("submarine");
+    expect(getShipTypeFromName("Destroyer 2")).toBe("destroyer");
+    expect(getShipTypeFromName("Battleship 1")).toBe("battleship");
+    expect(getShipTypeFromName("Carrier 1")).toBe("carrier");
+    expect(getShipTypeFromName("Unknown vessel")).toBeNull();
+    expect(getShipTypeFromName(undefined)).toBeNull();
   });
 });

@@ -62,7 +62,6 @@ export function compAttackPlayer(
 
     const cell = requireElement(`.${row}${column}player`);
     const cellState = sunk ? "sunk" : result;
-    cell.style.backgroundColor = result === "hit" ? "red" : "white";
     cell.dataset.state = cellState;
     cell.setAttribute(
       "aria-label",

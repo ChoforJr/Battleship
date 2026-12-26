@@ -71,6 +71,7 @@ export function createShotLogView(
       const items = Array.from(entries).map((entry) => {
         const item = documentRef.createElement("li");
         item.textContent = formatShotLogEntry(entry);
+        item.classList?.add("shotLogEntry", `shotLogEntry-${entry.result}`);
         return item;
       });
       listElement.replaceChildren(...items);

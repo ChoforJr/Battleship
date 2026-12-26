@@ -100,15 +100,15 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 12: Redesign the Visual Experience
 
-- [ ] Replace the current default styling with a cohesive, intentionally art-directed game theme.
-- [ ] Redesign the start, placement, privacy, battle, and rematch screens around clear visual hierarchy.
-- [ ] Upgrade the board, ships, cells, HUD, buttons, dialogs, and status feedback with a consistent component style.
-- [ ] Add distinctive responsive desktop and mobile compositions rather than simply shrinking the existing layout.
-- [ ] Introduce a polished color system, typography, spacing, iconography, and motion language.
-- [ ] Preserve strong contrast, readable labels, keyboard focus, reduced-motion support, and touch target sizes.
-- [ ] Compare major states with screenshots and remove leftover "lame" or visually generic styling.
+- [x] Replace the current default styling with a cohesive, intentionally art-directed game theme.
+- [x] Redesign the start, placement, privacy, battle, and rematch screens around clear visual hierarchy.
+- [x] Upgrade the board, ships, cells, HUD, buttons, dialogs, and status feedback with a consistent component style.
+- [x] Add distinctive responsive desktop and mobile compositions rather than simply shrinking the existing layout.
+- [x] Introduce a polished color system, typography, spacing, iconography, and motion language.
+- [x] Preserve strong contrast, readable labels, keyboard focus, reduced-motion support, and touch target sizes.
+- [x] Compare major states with screenshots and remove leftover "lame" or visually generic styling.
 
-**Exit check:** The complete game presents a deliberate, polished visual identity across desktop and mobile without changing established behavior or accessibility.
+**Exit check: Complete.** The complete game presents a deliberate, polished visual identity across desktop and mobile without changing established behavior or accessibility.
 
 ## Phase 13: Complete Testing and Quality Gates
 

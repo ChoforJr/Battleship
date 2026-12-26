@@ -37,8 +37,14 @@ export function addPlayerShipsRandom(
       firstNewCoordinateIndex,
     );
     for (const [row, column] of newCoordinates) {
-      requireElement(`.${row}${column}player`).style.backgroundColor = "black";
-      updateBoardCellState(row, column, ".playerBoard", "ship");
+      const placedShip = activeBoard.gameBoard[row][column];
+      updateBoardCellState(
+        row,
+        column,
+        ".playerBoard",
+        "ship",
+        placedShip?.name,
+      );
     }
     if (typeof onFleetChanged === "function") onFleetChanged();
     if (isFleetPlaced(activeBoard, activeFleet)) {
