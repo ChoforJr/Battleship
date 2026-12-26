@@ -13,8 +13,7 @@ function createCell(className) {
   button.classList.add(className);
   button.style.boxSizing = "border-box";
   button.style.border = "1px solid black";
-  button.style.width = "38px";
-  button.style.height = "38px";
+  button.type = "button";
   return button;
 }
 

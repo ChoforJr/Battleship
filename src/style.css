@@ -5,6 +5,11 @@
   box-sizing: border-box;
 }
 
+button,
+select {
+  touch-action: manipulation;
+}
+
 .container {
   display: grid;
   grid-template-areas:
@@ -14,7 +19,11 @@
   grid-template-columns: 1fr 3fr;
   gap: 5px;
   background-color: #2196f3;
-  padding: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: max(5px, env(safe-area-inset-top))
+    max(5px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom))
+    max(5px, env(safe-area-inset-left));
 }
 
 .container > div {
@@ -149,22 +158,30 @@ th {
 .content > div.playerSpace {
   grid-area: playerSpace;
   justify-self: center;
+  min-width: 0;
 }
 
 .playerBoard,
 .computerBoard {
   border: solid 1px black;
-  width: 40rem;
-  height: 40rem;
+  width: 100%;
+  max-width: 40rem;
+  aspect-ratio: 1;
   background-color: rgb(189, 189, 239);
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  justify-content: space-around;
-  align-content: space-around;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  touch-action: manipulation;
 }
 
-.attackBoard button {
+.playerBoard button,
+.computerBoard button {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  touch-action: manipulation;
   cursor: pointer;
 }
 
@@ -179,44 +196,51 @@ th {
 .content > div.computerSpace {
   grid-area: computerSpace;
   justify-self: center;
+  min-width: 0;
+}
+
+.boardFrame {
+  --coordinate-size: 3.8rem;
+  width: 44rem;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .letterGuide {
   border: solid 1px black;
-  margin-top: 20px;
-  width: 44rem;
+  width: 100%;
   background-color: #ffffff;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: space-around;
-  align-content: space-around;
+  display: grid;
+  grid-template-columns: var(--coordinate-size) repeat(10, minmax(0, 1fr));
 }
 
 .letterGuide button {
   border: 0.1rem solid black;
-  width: 3.8rem;
-  height: 3.8rem;
+  width: 100%;
+  aspect-ratio: 1;
   font-size: 2rem;
 }
 .numberGuide {
   border: solid 1px black;
-  height: 40rem;
-  width: 44rem;
+  width: 100%;
   background-color: #ffffff;
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  justify-content: space-around;
-  align-content: left;
-  padding-right: 50px;
+  display: grid;
+  grid-template-columns: var(--coordinate-size) minmax(0, 1fr);
+  grid-template-rows: repeat(10, minmax(0, 1fr));
 }
 
 .numberGuide button {
   border: 0.1rem solid black;
-  width: 3.8rem;
-  height: 3.8rem;
+  width: 100%;
+  height: 100%;
+  padding: 0;
   font-size: 2rem;
+}
+
+.numberGuide .playerBoard,
+.numberGuide .computerBoard {
+  grid-column: 2;
+  grid-row: 1 / 11;
 }
 
 .privacyCurtain {
@@ -260,4 +284,136 @@ th {
 a {
   font-size: 2rem;
   font-weight: bold;
+}
+
+@media (max-width: 900px) {
+  .container {
+    grid-template-areas:
+      "header"
+      "sideBar"
+      "content"
+      "footer";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .container > div.content {
+    grid-template-areas:
+      "gameState"
+      "condition"
+      "playerSpace"
+      "computerSpace";
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sideBar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+    gap: 1rem;
+  }
+
+  .addShips > div {
+    max-width: 100%;
+  }
+
+  .addShips button,
+  .addShips select,
+  .aiDifficulty select {
+    max-width: 100%;
+  }
+
+  .shipsInfo {
+    min-width: 0;
+  }
+
+  .shipsInfo table {
+    width: 100%;
+  }
+
+  .shipsInfo td,
+  .shipsInfo th {
+    padding: 0.8rem;
+  }
+
+  .boardFrame {
+    --coordinate-size: 3.2rem;
+    width: min(44rem, 100%);
+  }
+}
+
+@media (max-width: 600px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .container {
+    gap: 2px;
+  }
+
+  .container > div {
+    padding: 6px;
+  }
+
+  .container > div.header {
+    font-size: 2.4rem;
+  }
+
+  .sideBar {
+    display: block;
+  }
+
+  .aiDifficulty {
+    flex-wrap: wrap;
+  }
+
+  .addShips button {
+    width: auto;
+    min-height: 4.4rem;
+  }
+
+  .addShips div:not(.gameMode):not(.aiDifficulty) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .shipsInfo td,
+  .shipsInfo th {
+    font-size: 1.4rem;
+  }
+
+  .boardFrame {
+    --coordinate-size: 2.8rem;
+  }
+
+  .letterGuide button,
+  .numberGuide button {
+    font-size: 1.4rem;
+  }
+
+  .container h3,
+  .container h3 span,
+  .content > div.gameState,
+  .content > div.condition,
+  .content > div.condition span {
+    font-size: 1.6rem;
+  }
+
+  .footer {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .footer p,
+  .footer a {
+    font-size: 1.4rem;
+  }
+
+  .privacyCurtain {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .privacyCurtainAction {
+    max-width: calc(100vw - 4rem);
+  }
 }
