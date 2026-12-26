@@ -10,7 +10,28 @@ import { requireElement } from "./dom.js";
 import { setupBoardKeyboardNavigation } from "./boardKeyboardNavigation.js";
 import { markShotCell, markSunkShipCell } from "./feedback.js";
 
-function createCell(className, row, column, boardLabel, state) {
+const SHIP_TYPE_PREFIXES = Object.freeze([
+  ["Patrol Boat", "patrol"],
+  ["Submarine", "submarine"],
+  ["Destroyer", "destroyer"],
+  ["Battleship", "battleship"],
+  ["Carrier", "carrier"],
+]);
+
+export function getShipTypeFromName(name) {
+  if (typeof name !== "string") return null;
+  const match = SHIP_TYPE_PREFIXES.find(([prefix]) => name.startsWith(prefix));
+  return match ? match[1] : null;
+}
+
+function setShipType(button, name) {
+  const shipType = getShipTypeFromName(name);
+  if (button?.dataset && shipType) {
+    button.dataset.shipType = shipType;
+  }
+}
+
+function createCell(className, row, column, boardLabel, state, shipType) {
   const button = document.createElement("button");
   button.classList.add(className);
   if (row !== undefined && column !== undefined) {
@@ -19,13 +40,12 @@ function createCell(className, row, column, boardLabel, state) {
     button.dataset.column = `${column}`;
     button.dataset.boardLabel = boardLabel;
     button.dataset.state = state;
+    if (shipType) button.dataset.shipType = shipType;
     button.setAttribute(
       "aria-label",
       `${boardLabel}, ${row} ${column}, ${state}`,
     );
   }
-  button.style.boxSizing = "border-box";
-  button.style.border = "1px solid black";
   button.type = "button";
   button.tabIndex = -1;
   return button;
@@ -43,12 +63,21 @@ function setCellState(button, state) {
   );
 }
 
-export function updateBoardCellState(row, column, boardSelector, state) {
+export function updateBoardCellState(
+  row,
+  column,
+  boardSelector,
+  state,
+  shipName,
+) {
   const board = requireElement(boardSelector);
   const button = board.querySelector(
     `.${row}${column}${boardSelector === ".playerBoard" ? "player" : ""}`,
   );
-  if (button) setCellState(button, state);
+  if (button) {
+    setCellState(button, state);
+    if (state === "ship") setShipType(button, shipName);
+  }
 }
 
 export function createPlayerBoard(gameBoard) {
@@ -62,13 +91,15 @@ export function createPlayerBoard(gameBoard) {
       if (!gameBoard[row] || gameBoard[row][column] === undefined) {
         throw new Error(`Invalid player board cell: ${row}${column}`);
       }
+      const target = gameBoard[row][column];
       playerBoard.appendChild(
         createCell(
           `${row}${column}player`,
           row,
           column,
           "Player board",
-          boardCellState(gameBoard[row][column]),
+          boardCellState(target),
+          getShipTypeFromName(target?.name),
         ),
       );
     }
@@ -90,6 +121,7 @@ export function createOwnBoard(gameBoard, boardSelector) {
       if (!gameBoard[row] || gameBoard[row][column] === undefined) {
         throw new Error(`Invalid board cell: ${row}${column}`);
       }
+      const target = gameBoard[row][column];
       board.appendChild(
         createCell(
           `${row}${column}`,
@@ -98,7 +130,8 @@ export function createOwnBoard(gameBoard, boardSelector) {
           boardSelector === ".playerBoard"
             ? "Player 1 board"
             : "Player 2 board",
-          boardCellState(gameBoard[row][column]),
+          boardCellState(target),
+          getShipTypeFromName(target?.name),
         ),
       );
     }
@@ -125,8 +158,8 @@ export function renderFleetOnBoard(gameBoard, boardSelector) {
         typeof target === "object" &&
         typeof target.isSunk === "function"
       ) {
-        button.style.backgroundColor = "black";
         setCellState(button, "ship");
+        setShipType(button, target.name);
       }
     }
   }
@@ -139,7 +172,6 @@ export function renderShotsOnBoard(shots, boardSelector) {
     const button = board.querySelector(`.${shot.row}${shot.column}`);
     if (button) {
       const sunk = shot.sunk === true;
-      button.style.backgroundColor = shot.result === "hit" ? "red" : "white";
       markShotCell(button, { result: shot.result, sunk });
       setCellState(button, sunk ? "sunk" : shot.result);
     }
@@ -237,9 +269,8 @@ export function createComputerBoard(
           conditionSpace.textContent = resultLabel;
         }
 
-        button.style.backgroundColor = result === "hit" ? "red" : "white";
-        setCellState(button, sunk ? "sunk" : result);
         markShotCell(button, { result, sunk });
+        setCellState(button, sunk ? "sunk" : result);
         const sunkCells =
           sunk && sunkCoordinates
             ? sunkCoordinates

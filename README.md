@@ -159,6 +159,20 @@ Deploy to GitHub Pages:
 npm run deploy
 ```
 
+## Visual Verification Screenshots
+
+The redesigned naval tactical console can be captured deterministically with the dev-only Playwright script:
+
+```bash
+npm run screenshots
+```
+
+The command builds `dist/`, serves it locally, and drives the game through scripted flows at `1440x900`, `375x812`, and `390x844`. It captures the start/mode selection controls, manual placement with selection and preview, random placement/battle start, touch targeting confirmation, privacy handoff, battle hit/miss/sunk feedback with the shot log, game over, and rematch reset states.
+
+Captures and `report.json` (overflow and 44px target checks) are written to `artifacts/screenshots/`, which is ignored by Git and is not part of the production bundle. The script uses the installed Chrome channel by default; set `CHROME_PATH` or `PLAYWRIGHT_CHANNEL` to override the browser, or run `npx playwright install chromium` to use Playwright's bundled browser.
+
+The visual system is documented in `src/style.css` using CSS custom properties for the navy/cyan/amber palette, system font stacks, spacing, radii, shadows, layering, and motion timing.
+
 ## Author
 
 **FORSAKANG CHOFOR JUNIOR**
