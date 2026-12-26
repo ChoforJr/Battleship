@@ -23,6 +23,7 @@ export function createPrivacyHandoff(gameState, onReveal) {
     title.textContent = `Pass the device to ${nextPlayer}`;
     curtain.hidden = false;
     setBoardsHidden(true);
+    action.focus();
     return true;
   }
 
@@ -40,6 +41,11 @@ export function createPrivacyHandoff(gameState, onReveal) {
     if (typeof onReveal === "function") {
       onReveal();
     }
+    const activeBoardCell =
+      document.querySelector('.attackBoard button[tabindex="0"]') ||
+      document.querySelector('.playerBoard button[tabindex="0"]') ||
+      document.querySelector('.computerBoard button[tabindex="0"]');
+    activeBoardCell?.focus();
   });
 
   return { show, hide };

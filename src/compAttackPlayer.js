@@ -41,13 +41,20 @@ export function compAttackPlayer(
 
     const cell = requireElement(`.${row}${column}player`);
     cell.style.backgroundColor = result === "hit" ? "red" : "white";
+    cell.dataset.state = result;
+    cell.setAttribute(
+      "aria-label",
+      `${cell.dataset.boardLabel}, ${row} ${column}, ${result}`,
+    );
+    gameStatus.textContent = `Computer ${result} at ${row} ${column}`;
 
     if (result === "hit") {
       sunkShipCounterPl.textContent = `${player.anotherShipSunk.length}`;
       if (player.anotherShipSunk.length === 10) {
         endGame(gameState);
         conditionSpace.textContent = "Computer is the Winner";
-        gameStatus.textContent = "GameOver Reload page to start new Game";
+        gameStatus.textContent =
+          "Computer is the winner. Reload to start a new game.";
         return;
       }
     }
@@ -62,5 +69,6 @@ export function compAttackPlayer(
 
     setGameTurn(gameState, GAME_TURNS.PLAYER);
     conditionSpace.textContent = "Players' Turn";
+    gameStatus.textContent = `Your turn. Computer ${result} at ${row} ${column}.`;
   };
 }

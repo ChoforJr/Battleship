@@ -82,12 +82,12 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 10: Add Keyboard and Screen-Reader Support
 
-- [ ] Navigate board cells with arrow keys.
-- [ ] Activate placement and attacks with Enter or Space.
-- [ ] Add descriptive board-cell and control aria-labels.
-- [ ] Verify focus visibility and meaningful status announcements.
+- [x] Navigate board cells with arrow keys.
+- [x] Activate placement and attacks with Enter or Space.
+- [x] Add descriptive board-cell and control aria-labels.
+- [x] Verify focus visibility and meaningful status announcements.
 
-**Exit check:** Core placement and battle actions are operable with keyboard and assistive markup.
+**Exit check: Complete.** Core placement and battle actions are operable with keyboard and assistive markup.
 
 ## Phase 11: Add Feedback and Reset Polish
 

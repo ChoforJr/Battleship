@@ -7,47 +7,102 @@ import {
   setGameTurn,
 } from "./gameState.js";
 import { requireElement } from "./dom.js";
+import { setupBoardKeyboardNavigation } from "./boardKeyboardNavigation.js";
 
-function createCell(className, row, column) {
+function createCell(className, row, column, boardLabel, state) {
   const button = document.createElement("button");
   button.classList.add(className);
   if (row !== undefined && column !== undefined) {
     if (!button.dataset) button.dataset = {};
     button.dataset.row = row;
     button.dataset.column = `${column}`;
+    button.dataset.boardLabel = boardLabel;
+    button.dataset.state = state;
+    button.setAttribute(
+      "aria-label",
+      `${boardLabel}, ${row} ${column}, ${state}`,
+    );
   }
   button.style.boxSizing = "border-box";
   button.style.border = "1px solid black";
   button.type = "button";
+  button.tabIndex = -1;
   return button;
+}
+
+function boardCellState(cell) {
+  return typeof cell === "object" ? "ship" : "empty";
+}
+
+function setCellState(button, state) {
+  button.dataset.state = state;
+  button.setAttribute(
+    "aria-label",
+    `${button.dataset.boardLabel}, ${button.dataset.row} ${button.dataset.column}, ${state}`,
+  );
+}
+
+export function updateBoardCellState(row, column, boardSelector, state) {
+  const board = requireElement(boardSelector);
+  const button = board.querySelector(
+    `.${row}${column}${boardSelector === ".playerBoard" ? "player" : ""}`,
+  );
+  if (button) setCellState(button, state);
 }
 
 export function createPlayerBoard(gameBoard) {
   const playerBoard = requireElement(".playerBoard");
   playerBoard.classList.remove("attackBoard");
+  playerBoard.setAttribute("role", "group");
+  playerBoard.setAttribute("aria-labelledby", "playerBoardTitle");
   playerBoard.replaceChildren();
   for (const row of BOARD_ROWS) {
     for (const column of BOARD_COLUMNS) {
       if (!gameBoard[row] || gameBoard[row][column] === undefined) {
         throw new Error(`Invalid player board cell: ${row}${column}`);
       }
-      playerBoard.appendChild(createCell(`${row}${column}player`, row, column));
+      playerBoard.appendChild(
+        createCell(
+          `${row}${column}player`,
+          row,
+          column,
+          "Player board",
+          boardCellState(gameBoard[row][column]),
+        ),
+      );
     }
   }
+  setupBoardKeyboardNavigation(playerBoard);
 }
 
 export function createOwnBoard(gameBoard, boardSelector) {
   const board = requireElement(boardSelector);
   board.classList.remove("attackBoard");
+  board.setAttribute("role", "group");
+  board.setAttribute(
+    "aria-label",
+    boardSelector === ".playerBoard" ? "Player 1 board" : "Player 2 board",
+  );
   board.replaceChildren();
   for (const row of BOARD_ROWS) {
     for (const column of BOARD_COLUMNS) {
       if (!gameBoard[row] || gameBoard[row][column] === undefined) {
         throw new Error(`Invalid board cell: ${row}${column}`);
       }
-      board.appendChild(createCell(`${row}${column}`, row, column));
+      board.appendChild(
+        createCell(
+          `${row}${column}`,
+          row,
+          column,
+          boardSelector === ".playerBoard"
+            ? "Player 1 board"
+            : "Player 2 board",
+          boardCellState(gameBoard[row][column]),
+        ),
+      );
     }
   }
+  setupBoardKeyboardNavigation(board);
 }
 
 export function renderFleetOnBoard(gameBoard, boardSelector) {
@@ -70,6 +125,7 @@ export function renderFleetOnBoard(gameBoard, boardSelector) {
         typeof target.isSunk === "function"
       ) {
         button.style.backgroundColor = "black";
+        setCellState(button, "ship");
       }
     }
   }
@@ -82,6 +138,7 @@ export function renderShotsOnBoard(shots, boardSelector) {
     const button = board.querySelector(`.${shot.row}${shot.column}`);
     if (button) {
       button.style.backgroundColor = shot.result === "hit" ? "red" : "white";
+      setCellState(button, shot.result);
     }
   }
 }
@@ -111,10 +168,18 @@ export function createComputerBoard(
     );
   };
   computerBoard.classList.add("attackBoard");
+  computerBoard.setAttribute("role", "group");
+  computerBoard.setAttribute("aria-label", "Opponent board targets");
   computerBoard.replaceChildren();
   for (const row of BOARD_ROWS) {
     for (const column of BOARD_COLUMNS) {
-      const button = createCell(`${row}${column}`, row, column);
+      const button = createCell(
+        `${row}${column}`,
+        row,
+        column,
+        "Opponent board",
+        "not targeted",
+      );
       const executeAttack = () => {
         if (
           gameState.phase !== GAME_PHASES.BATTLE ||
@@ -137,15 +202,14 @@ export function createComputerBoard(
         ) {
           options.attackingPlayer.recordShot(row, column, result);
         }
-        if (
-          gameState.mode === GAME_MODES.PASS_AND_PLAY &&
-          options.attackingPlayer
-        ) {
-          gameStatus.textContent = `${options.attackingPlayer.name}: ${result}`;
+        const attackerName = options.attackingPlayer?.name;
+        if (gameState.mode === GAME_MODES.PASS_AND_PLAY && attackerName) {
           conditionSpace.textContent = result === "hit" ? "Hit" : "Miss";
         }
 
         button.style.backgroundColor = result === "hit" ? "red" : "white";
+        setCellState(button, result);
+        gameStatus.textContent = `${attackerName ? `${attackerName}: ` : ""}${result === "hit" ? "Hit" : "Miss"} at ${row} ${column}`;
         if (result === "hit") {
           if (
             gameState.mode === GAME_MODES.PASS_AND_PLAY &&
@@ -165,7 +229,8 @@ export function createComputerBoard(
           if (computer.anotherShipSunk.length === 10) {
             endGame(gameState);
             conditionSpace.textContent = "Player is the Winner";
-            gameStatus.textContent = "GameOver Reload page to start new Game";
+            gameStatus.textContent =
+              "Player is the winner. Reload to start a new game.";
             return;
           }
         }
@@ -216,4 +281,5 @@ export function createComputerBoard(
       computerBoard.appendChild(button);
     }
   }
+  setupBoardKeyboardNavigation(computerBoard);
 }

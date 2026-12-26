@@ -1,6 +1,7 @@
 import { GAME_PHASES, beginBattle } from "./gameState.js";
 import { isFleetPlaced } from "./fleet.js";
 import { requireElement } from "./dom.js";
+import { updateBoardCellState } from "./createBoards.js";
 import { placeFleetRandomly } from "./placeFleetRandomly.js";
 
 export function addPlayerShipsRandom(
@@ -37,6 +38,7 @@ export function addPlayerShipsRandom(
     );
     for (const [row, column] of newCoordinates) {
       requireElement(`.${row}${column}player`).style.backgroundColor = "black";
+      updateBoardCellState(row, column, ".playerBoard", "ship");
     }
     if (typeof onFleetChanged === "function") onFleetChanged();
     if (isFleetPlaced(activeBoard, activeFleet)) {
