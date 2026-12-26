@@ -48,4 +48,21 @@ describe("requireElement", () => {
     expect(template).toContain('class="clearBoard"');
     expect(template).toContain('class="rotateShip"');
   });
+
+  test("board titles can be updated for local players", () => {
+    const template = readFileSync("src/template.html", "utf8");
+
+    expect(template).toContain('class="playerBoardTitle">Player Board</h3>');
+    expect(template).toContain(
+      'class="computerBoardTitle">Computer Board</h3>',
+    );
+  });
+
+  test("does not render redundant received-shot text below the boards", () => {
+    const template = readFileSync("src/template.html", "utf8");
+
+    expect(template).not.toContain("No shots received");
+    expect(template).not.toContain("playerShotHistory");
+    expect(template).not.toContain("computerShotHistory");
+  });
 });

@@ -10,6 +10,11 @@ export function createPlayerState(id, name) {
   const board = gameBoardFn();
   const fleet = createFleet();
   const shotHistory = [];
+  function isDuplicateShot(row, column) {
+    return shotHistory.some(
+      (shot) => shot.row === row && shot.column === column,
+    );
+  }
 
   return {
     id,
@@ -20,7 +25,16 @@ export function createPlayerState(id, name) {
     get remainingShipCount() {
       return fleet.filter((ship) => !ship.isSunk()).length;
     },
+    isDuplicateShot,
     recordShot(row, column, result) {
+      if (
+        typeof row !== "string" ||
+        typeof column !== "number" ||
+        (result !== "hit" && result !== "miss") ||
+        isDuplicateShot(row, column)
+      ) {
+        return false;
+      }
       shotHistory.push({ row, column, result });
       return shotHistory.at(-1);
     },
