@@ -17,7 +17,7 @@ export function addPlayerShipsRandom(
   const randomButton = requireElement(".random");
   randomButton.addEventListener("click", () => {
     if (gameState.phase !== GAME_PHASES.PLACEMENT) {
-      return alert("Reload Page If You Want To Reset Your Ships");
+      return alert("Placement is closed once battle starts.");
     }
     const activePlayer =
       typeof getActivePlacement === "function"

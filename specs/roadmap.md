@@ -91,12 +91,12 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 11: Add Feedback and Reset Polish
 
-- [ ] Add restrained hit, miss, and sunk animations.
-- [ ] Add muted-safe sound and haptic toggles.
-- [ ] Add a compact shot log.
-- [ ] Add rematch/reset cleanup for boards, timers, history, and AI state.
+- [x] Add restrained hit, miss, and sunk animations.
+- [x] Add muted-safe sound and haptic toggles.
+- [x] Add a compact shot log.
+- [x] Add rematch/reset cleanup for boards, timers, history, and AI state.
 
-**Exit check:** Feedback does not block play, and rematch returns to a fully clean state.
+**Exit check: Complete.** Feedback does not block play, and rematch returns to a fully clean state.
 
 ## Phase 12: Redesign the Visual Experience
 

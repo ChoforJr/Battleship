@@ -8,6 +8,7 @@ import {
 } from "./gameState.js";
 import { requireElement } from "./dom.js";
 import { setupBoardKeyboardNavigation } from "./boardKeyboardNavigation.js";
+import { markShotCell, markSunkShipCell } from "./feedback.js";
 
 function createCell(className, row, column, boardLabel, state) {
   const button = document.createElement("button");
@@ -137,8 +138,16 @@ export function renderShotsOnBoard(shots, boardSelector) {
   for (const shot of shots) {
     const button = board.querySelector(`.${shot.row}${shot.column}`);
     if (button) {
+      const sunk = shot.sunk === true;
       button.style.backgroundColor = shot.result === "hit" ? "red" : "white";
-      setCellState(button, shot.result);
+      markShotCell(button, { result: shot.result, sunk });
+      setCellState(button, sunk ? "sunk" : shot.result);
+    }
+    if (shot.sunk === true && Array.isArray(shot.sunkCoordinates)) {
+      for (const [sunkRow, sunkColumn] of shot.sunkCoordinates) {
+        const sunkCell = board.querySelector(`.${sunkRow}${sunkColumn}`);
+        if (sunkCell) markSunkShipCell(sunkCell);
+      }
     }
   }
 }
@@ -188,6 +197,7 @@ export function createComputerBoard(
           return;
         }
 
+        const previousSunkCount = computer.anotherShipSunk.length;
         const result = computer.receiveAttack(row, column);
         if (result === "Invalid Coordinates" || result === "Already visited") {
           return;
@@ -195,21 +205,65 @@ export function createComputerBoard(
         if (result !== "miss" && result !== "hit") {
           throw new Error(`Unexpected attack result: ${result}`);
         }
+        const lastAttack =
+          typeof computer.lastAttack === "function"
+            ? computer.lastAttack()
+            : null;
+        const sunk =
+          result === "hit" &&
+          (lastAttack?.sunk === true ||
+            computer.anotherShipSunk.length > previousSunkCount);
+        const sunkCoordinates =
+          sunk && Array.isArray(lastAttack?.sunkCoordinates)
+            ? lastAttack.sunkCoordinates
+            : undefined;
         sunkShipCounterComp.textContent = `${computer.anotherShipSunk.length}`;
         if (
           options.attackingPlayer &&
           typeof options.attackingPlayer.recordShot === "function"
         ) {
-          options.attackingPlayer.recordShot(row, column, result);
+          if (sunk) {
+            options.attackingPlayer.recordShot(row, column, result, {
+              sunk: true,
+              sunkCoordinates,
+            });
+          } else {
+            options.attackingPlayer.recordShot(row, column, result);
+          }
         }
         const attackerName = options.attackingPlayer?.name;
+        const resultLabel = sunk ? "Sunk" : result === "hit" ? "Hit" : "Miss";
         if (gameState.mode === GAME_MODES.PASS_AND_PLAY && attackerName) {
-          conditionSpace.textContent = result === "hit" ? "Hit" : "Miss";
+          conditionSpace.textContent = resultLabel;
         }
 
         button.style.backgroundColor = result === "hit" ? "red" : "white";
-        setCellState(button, result);
-        gameStatus.textContent = `${attackerName ? `${attackerName}: ` : ""}${result === "hit" ? "Hit" : "Miss"} at ${row} ${column}`;
+        setCellState(button, sunk ? "sunk" : result);
+        markShotCell(button, { result, sunk });
+        const sunkCells =
+          sunk && sunkCoordinates
+            ? sunkCoordinates
+                .map(([sunkRow, sunkColumn]) =>
+                  computerBoard.querySelector(`.${sunkRow}${sunkColumn}`),
+                )
+                .filter(Boolean)
+            : [];
+        for (const sunkCell of sunkCells) {
+          markSunkShipCell(sunkCell);
+        }
+        gameStatus.textContent = `${attackerName ? `${attackerName}: ` : ""}${resultLabel} at ${row} ${column}`;
+        options.onShotResult?.({
+          attacker: attackerName || "Player",
+          row,
+          column,
+          result,
+          sunk,
+          sunkCoordinates,
+          cell: button,
+          sunkCells,
+          statusElement: conditionSpace,
+          gameStatus,
+        });
         if (result === "hit") {
           if (
             gameState.mode === GAME_MODES.PASS_AND_PLAY &&
@@ -227,10 +281,11 @@ export function createComputerBoard(
             return;
           }
           if (computer.anotherShipSunk.length === 10) {
+            const winnerName = attackerName || "Player";
             endGame(gameState);
-            conditionSpace.textContent = "Player is the Winner";
-            gameStatus.textContent =
-              "Player is the winner. Reload to start a new game.";
+            conditionSpace.textContent = `${winnerName} is the Winner`;
+            gameStatus.textContent = `${winnerName} is the winner. Play again to start a new match.`;
+            options.onGameOver?.({ winner: winnerName, gameState });
             return;
           }
         }

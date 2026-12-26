@@ -1,6 +1,7 @@
 import { createFleet } from "./fleet.js";
 import { gameBoardFn } from "./gameBoard.js";
 import { GAME_MODES } from "./gameState.js";
+import { createShotLog } from "./shotLog.js";
 
 export function createPlayerState(id, name) {
   if (typeof id !== "string" || id.length === 0) {
@@ -26,7 +27,7 @@ export function createPlayerState(id, name) {
       return fleet.filter((ship) => !ship.isSunk()).length;
     },
     isDuplicateShot,
-    recordShot(row, column, result) {
+    recordShot(row, column, result, metadata) {
       if (
         typeof row !== "string" ||
         typeof column !== "number" ||
@@ -35,7 +36,16 @@ export function createPlayerState(id, name) {
       ) {
         return false;
       }
-      shotHistory.push({ row, column, result });
+      const shot = { row, column, result };
+      if (metadata?.sunk === true) {
+        shot.sunk = true;
+        if (Array.isArray(metadata.sunkCoordinates)) {
+          shot.sunkCoordinates = metadata.sunkCoordinates.map(
+            ([sunkRow, sunkColumn]) => [sunkRow, sunkColumn],
+          );
+        }
+      }
+      shotHistory.push(shot);
       return shotHistory.at(-1);
     },
   };
@@ -49,6 +59,7 @@ export function createMatchState(mode = GAME_MODES.COMPUTER) {
         playerOne: createPlayerState("player-one", "Player 1"),
         playerTwo: createPlayerState("player-two", "Player 2"),
       },
+      shotLog: createShotLog(),
     };
   }
 
@@ -58,5 +69,6 @@ export function createMatchState(mode = GAME_MODES.COMPUTER) {
       player: createPlayerState("player", "Player"),
       computer: createPlayerState("computer", "Computer"),
     },
+    shotLog: createShotLog(),
   };
 }

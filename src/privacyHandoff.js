@@ -6,7 +6,7 @@ export function createPrivacyHandoff(gameState, onReveal) {
   const title = requireElement(".privacyCurtainTitle");
   const action = requireElement(".privacyCurtainAction");
   const boards = Array.from(
-    document.querySelectorAll(".playerSpace, .computerSpace"),
+    document.querySelectorAll(".playerSpace, .computerSpace, .shotLog"),
   );
 
   function setBoardsHidden(hidden) {

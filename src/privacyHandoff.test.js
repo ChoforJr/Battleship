@@ -28,6 +28,7 @@ test("privacy handoff reveals and focuses the next player's board only on reques
   const title = { textContent: "" };
   const playerSpace = { hidden: false };
   const computerSpace = { hidden: false };
+  const shotLog = { hidden: false };
   const targetCell = { focus: jest.fn() };
   const gameState = createGameState(GAME_MODES.PASS_AND_PLAY);
   enterPrivacyHandoff(gameState, "Player 2");
@@ -39,7 +40,7 @@ test("privacy handoff reveals and focuses the next player's board only on reques
       if (selector === '.attackBoard button[tabindex="0"]') return targetCell;
       return null;
     },
-    querySelectorAll: () => [playerSpace, computerSpace],
+    querySelectorAll: () => [playerSpace, computerSpace, shotLog],
   };
 
   const onReveal = jest.fn();
@@ -49,6 +50,7 @@ test("privacy handoff reveals and focuses the next player's board only on reques
   expect(curtain.hidden).toBe(false);
   expect(playerSpace.hidden).toBe(true);
   expect(computerSpace.hidden).toBe(true);
+  expect(shotLog.hidden).toBe(true);
   expect(action.focus).toHaveBeenCalledTimes(1);
   expect(targetCell.focus).not.toHaveBeenCalled();
 
@@ -57,5 +59,6 @@ test("privacy handoff reveals and focuses the next player's board only on reques
   expect(onReveal).toHaveBeenCalledTimes(1);
   expect(playerSpace.hidden).toBe(false);
   expect(computerSpace.hidden).toBe(false);
+  expect(shotLog.hidden).toBe(false);
   expect(targetCell.focus).toHaveBeenCalledTimes(1);
 });

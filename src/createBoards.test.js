@@ -170,6 +170,126 @@ describe("createComputerBoard", () => {
     expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, hit");
   });
 
+  test("marks a hit result, records sunk metadata, and dispatches feedback", () => {
+    const board = createBoardElement();
+    globalThis.document = {
+      createElement: createButton,
+      querySelector: () => board,
+    };
+    const sunkCoordinates = [
+      ["A", 0],
+      ["A", 1],
+    ];
+    const target = {
+      anotherShipSunk: [],
+      lastAttack: () => ({ sunk: true, sunkCoordinates }),
+      receiveAttack: jest.fn(() => {
+        target.anotherShipSunk.push("Sunk");
+        return "hit";
+      }),
+    };
+    const gameState = {
+      phase: GAME_PHASES.BATTLE,
+      turn: GAME_TURNS.PLAYER,
+      mode: GAME_MODES.PASS_AND_PLAY,
+    };
+    const attackingPlayer = {
+      name: "Player 1",
+      recordShot: jest.fn(),
+    };
+    const onShotResult = jest.fn();
+    const conditionSpace = { textContent: "" };
+    const gameStatus = { textContent: "" };
+
+    createComputerBoard(
+      target,
+      { textContent: "0" },
+      gameState,
+      gameStatus,
+      conditionSpace,
+      () => {},
+      () => {},
+      {
+        attackingPlayer,
+        expectedTurn: GAME_TURNS.PLAYER,
+        onShotResult,
+      },
+    );
+    board.children[0].click();
+
+    expect(board.children[0].dataset.feedback).toBe("sunk");
+    expect(board.children[0].classList.contains("feedback-sunk")).toBe(true);
+    expect(board.children[1].classList.contains("feedback-sunk-ship")).toBe(
+      true,
+    );
+    expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, sunk");
+    expect(conditionSpace.textContent).toBe("Sunk");
+    expect(gameStatus.textContent).toBe("Player 1: Sunk at A 0");
+    expect(attackingPlayer.recordShot).toHaveBeenCalledWith("A", 0, "hit", {
+      sunk: true,
+      sunkCoordinates,
+    });
+    expect(onShotResult).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attacker: "Player 1",
+        row: "A",
+        column: 0,
+        result: "hit",
+        sunk: true,
+        sunkCoordinates,
+        cell: board.children[0],
+      }),
+    );
+  });
+
+  test("marks misses without blocking the next valid attack", () => {
+    const board = createBoardElement();
+    globalThis.document = {
+      createElement: createButton,
+      querySelector: () => board,
+    };
+    let attackCount = 0;
+    const target = {
+      anotherShipSunk: [],
+      receiveAttack: jest.fn(() => {
+        attackCount += 1;
+        return attackCount === 1 ? "miss" : "hit";
+      }),
+    };
+    const gameState = {
+      phase: GAME_PHASES.BATTLE,
+      turn: GAME_TURNS.PLAYER,
+      mode: GAME_MODES.PASS_AND_PLAY,
+    };
+    const onShotResult = jest.fn();
+
+    createComputerBoard(
+      target,
+      { textContent: "0" },
+      gameState,
+      { textContent: "" },
+      { textContent: "" },
+      () => {},
+      () => {},
+      { onShotResult },
+    );
+    board.children[0].click();
+    board.children[1].click();
+
+    expect(board.children[0].dataset.feedback).toBe("miss");
+    expect(board.children[1].dataset.feedback).toBe("hit");
+    expect(target.receiveAttack).toHaveBeenCalledTimes(2);
+    expect(onShotResult).toHaveBeenCalledTimes(2);
+    expect(onShotResult).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        row: "A",
+        column: 1,
+        result: "hit",
+        sunk: false,
+      }),
+    );
+  });
+
   test("requires a second tap on the selected cell to fire on touch", () => {
     const board = createBoardElement();
     globalThis.document = {
@@ -244,5 +364,48 @@ describe("renderShotsOnBoard", () => {
     expect(board.children[12].style.backgroundColor).toBe("white");
     expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, hit");
     expect(board.children[12]["aria-label"]).toBe("Opponent board, B 2, miss");
+  });
+
+  test("restores sunk feedback for every hit cell on a sunk ship", () => {
+    const board = createBoardElement();
+    globalThis.document = {
+      createElement: createButton,
+      querySelector: () => board,
+    };
+
+    createComputerBoard(
+      { receiveAttack: () => "miss", anotherShipSunk: [] },
+      { textContent: "0" },
+      {
+        phase: GAME_PHASES.PLACEMENT,
+        turn: null,
+        mode: GAME_MODES.COMPUTER,
+      },
+      { textContent: "" },
+      { textContent: "" },
+      () => {},
+    );
+    renderShotsOnBoard(
+      [
+        {
+          row: "A",
+          column: 0,
+          result: "hit",
+          sunk: true,
+          sunkCoordinates: [
+            ["A", 0],
+            ["A", 1],
+          ],
+        },
+      ],
+      ".board",
+    );
+
+    expect(board.children[0].dataset.feedback).toBe("sunk");
+    expect(board.children[0].classList.contains("feedback-sunk")).toBe(true);
+    expect(board.children[1].classList.contains("feedback-sunk-ship")).toBe(
+      true,
+    );
+    expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, sunk");
   });
 });
