@@ -95,4 +95,16 @@ describe("player state", () => {
     expect(first.shotHistory).not.toBe(second.shotHistory);
     expect(second.shotHistory).toEqual([]);
   });
+
+  test("pass-and-play fleet sinks stay isolated between players", () => {
+    const { playerOne, playerTwo } = matchState.players;
+    const initialCount = playerOne.remainingShipCount;
+    playerOne.fleet[0].hit();
+    playerOne.fleet[0].hit();
+
+    expect(playerOne.fleet[0].isSunk()).toBe(true);
+    expect(playerOne.remainingShipCount).toBe(initialCount - 1);
+    expect(playerTwo.fleet[0].isSunk()).toBe(false);
+    expect(playerTwo.remainingShipCount).toBe(initialCount);
+  });
 });

@@ -1,12 +1,16 @@
-import { createServer } from "node:http";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import playwrightSupport from "./playwright-support.cjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const projectRoot = path.resolve(__dirname, "..");
-const distDir = path.join(projectRoot, "dist");
+const {
+  coarsePointerScript,
+  deterministicRandomScript,
+  getChromiumLaunchAttempts,
+  projectRoot,
+  startStaticServer,
+} = playwrightSupport;
+
 const outputDir = path.join(projectRoot, "artifacts", "screenshots");
 
 const VIEWPORTS = [
@@ -15,62 +19,8 @@ const VIEWPORTS = [
   { name: "mobile-390x844", width: 390, height: 844, touch: true },
 ];
 
-const CONTENT_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-};
-
-function startStaticServer() {
-  const server = createServer(async (request, response) => {
-    try {
-      const requestPath = new URL(request.url, "http://localhost").pathname;
-      if (requestPath === "/favicon.ico") {
-        response.writeHead(204);
-        response.end();
-        return;
-      }
-      const relativePath =
-        requestPath === "/" ? "index.html" : requestPath.slice(1);
-      const absolutePath = path.resolve(distDir, relativePath);
-      if (!absolutePath.startsWith(distDir)) {
-        response.writeHead(403);
-        response.end("Forbidden");
-        return;
-      }
-      const body = await readFile(absolutePath);
-      response.writeHead(200, {
-        "Content-Type":
-          CONTENT_TYPES[path.extname(absolutePath)] ||
-          "application/octet-stream",
-      });
-      response.end(body);
-    } catch {
-      response.writeHead(404);
-      response.end("Not found");
-    }
-  });
-
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      resolve({ server, baseUrl: `http://127.0.0.1:${address.port}` });
-    });
-  });
-}
-
 async function launchBrowser() {
-  const attempts = [];
-  if (process.env.CHROME_PATH) {
-    attempts.push({ executablePath: process.env.CHROME_PATH });
-  }
-  if (process.env.PLAYWRIGHT_CHANNEL) {
-    attempts.push({ channel: process.env.PLAYWRIGHT_CHANNEL });
-  }
-  attempts.push({ channel: "chrome" }, {});
-
+  const attempts = getChromiumLaunchAttempts();
   let lastError;
   for (const options of attempts) {
     try {
@@ -86,14 +36,6 @@ async function launchBrowser() {
   throw lastError;
 }
 
-const deterministicRandomScript = () => {
-  let seed = 0x5eed1234;
-  Math.random = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-};
-
 async function openPage(browser, baseUrl, viewport, options = {}) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -105,26 +47,7 @@ async function openPage(browser, baseUrl, viewport, options = {}) {
   const page = await context.newPage();
   await page.addInitScript(deterministicRandomScript);
   if (viewport.touch && options.forceCoarsePointer !== false) {
-    await page.addInitScript(() => {
-      const originalMatchMedia = window.matchMedia.bind(window);
-      window.matchMedia = (query) => {
-        if (query.includes("pointer: coarse")) {
-          return {
-            matches: true,
-            media: query,
-            onchange: null,
-            addListener() {},
-            removeListener() {},
-            addEventListener() {},
-            removeEventListener() {},
-            dispatchEvent() {
-              return false;
-            },
-          };
-        }
-        return originalMatchMedia(query);
-      };
-    });
+    await page.addInitScript(coarsePointerScript);
   }
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

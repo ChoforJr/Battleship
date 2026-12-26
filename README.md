@@ -113,20 +113,25 @@ src/
 ├── style.css                  # Game styling
 ├── template.html              # HTML template
 ├── ship.test.js               # Ship unit tests
-└── gameBoard.test.js          # GameBoard unit tests
+├── gameBoard.test.js          # GameBoard unit tests
+└── ...
+
+tests/                          # Playwright end-to-end interaction tests
+scripts/                        # Screenshot capture, static server, and browser helpers
+playwright.config.js            # Playwright projects, viewports, and web server
 ```
 
 ## Technologies Used
 
 - **Frontend**: HTML5, CSS3, Vanilla JavaScript (ES6+)
 - **Build Tools**: Webpack 5, Babel
-- **Testing**: Jest
+- **Testing**: Jest, Playwright
 - **Code Quality**: ESLint, Prettier
 - **Development Server**: Webpack Dev Server
 
 ## Testing
 
-Run the test suite:
+Run the Jest unit and integration suite:
 
 ```bash
 npm test
@@ -138,12 +143,25 @@ Watch mode for continuous testing:
 npm run watch
 ```
 
+Run the Playwright browser interaction tests against a fresh production build:
+
+```bash
+npm run test:e2e
+```
+
+The E2E command builds `dist/` first, serves that output locally, and runs the deterministic desktop (`1440x900`) and mobile (`375x812`, `390x844`) interaction flows. The browser launch reuses the same `CHROME_PATH` and `PLAYWRIGHT_CHANNEL` overrides as the screenshot script and falls back to Playwright's bundled Chromium when available. To install the bundled browser:
+
+```bash
+npx playwright install chromium
+```
+
 Tests cover:
 
-- Ship creation and hit detection
-- Ship sinking logic
-- GameBoard coordinate validation
-- Attack and hit/miss tracking
+- Ship creation, hit detection, and sinking logic
+- GameBoard coordinate validation, overlap rejection, adjacent ships, and attack de-duplication
+- Computer AI parity hunting, axis locking/reversal, and sink recovery
+- Pass-and-play placement handoff, privacy gating, turn alternation, and winner detection
+- Desktop and mobile computer/pass-and-play browser flows, touch shot confirmation, layout overflow, and 44px target checks
 
 ## Building for Production
 

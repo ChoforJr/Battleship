@@ -142,28 +142,94 @@ function getStateAndVisited(stateOrVisited, visitedOrRandom) {
   return { state, visitedCoordinates: state.visitedCoordinates };
 }
 
+function isVisited(state, row, column) {
+  return state.visitedCoordinates.some(
+    ([visitedRow, visitedColumn]) =>
+      visitedRow === row && visitedColumn === column,
+  );
+}
+
+function addTargetCandidate(state, row, column) {
+  if (!isValidCoordinate(row, column)) return;
+  if (isVisited(state, row, column)) return;
+  if (
+    state.targetCandidates.some(
+      ([candidateRow, candidateColumn]) =>
+        candidateRow === row && candidateColumn === column,
+    )
+  ) {
+    return;
+  }
+  state.targetCandidates.push([row, column]);
+}
+
+function getAxisExtensionCandidates(state) {
+  const hits = state.unsunkHits;
+  if (hits.length < 2) return [];
+
+  const [latestRow, latestColumn] = hits[hits.length - 1];
+  for (let index = hits.length - 2; index >= 0; index -= 1) {
+    const [previousRow, previousColumn] = hits[index];
+    const sameRow = previousRow === latestRow;
+    const sameColumn = previousColumn === latestColumn;
+    const rowDifference =
+      BOARD_ROWS.indexOf(latestRow) - BOARD_ROWS.indexOf(previousRow);
+    const columnDifference = latestColumn - previousColumn;
+
+    if (sameRow && Math.abs(columnDifference) === 1) {
+      const direction = Math.sign(columnDifference);
+      const hitColumns = new Set(
+        hits.filter(([row]) => row === latestRow).map(([, column]) => column),
+      );
+      let startColumn = latestColumn;
+      let endColumn = latestColumn;
+      while (hitColumns.has(startColumn - 1)) startColumn -= 1;
+      while (hitColumns.has(endColumn + 1)) endColumn += 1;
+      const preferredColumn = direction > 0 ? endColumn + 1 : startColumn - 1;
+      const oppositeColumn = direction > 0 ? startColumn - 1 : endColumn + 1;
+      return [
+        [latestRow, preferredColumn],
+        [latestRow, oppositeColumn],
+      ];
+    }
+
+    if (sameColumn && Math.abs(rowDifference) === 1) {
+      const direction = Math.sign(rowDifference);
+      const hitRows = new Set(
+        hits
+          .filter(([, column]) => column === latestColumn)
+          .map(([row]) => BOARD_ROWS.indexOf(row)),
+      );
+      const latestRowIndex = BOARD_ROWS.indexOf(latestRow);
+      let startRowIndex = latestRowIndex;
+      let endRowIndex = latestRowIndex;
+      while (hitRows.has(startRowIndex - 1)) startRowIndex -= 1;
+      while (hitRows.has(endRowIndex + 1)) endRowIndex += 1;
+      const preferredRowIndex =
+        direction > 0 ? endRowIndex + 1 : startRowIndex - 1;
+      const oppositeRowIndex =
+        direction > 0 ? startRowIndex - 1 : endRowIndex + 1;
+      return [
+        [BOARD_ROWS[preferredRowIndex], latestColumn],
+        [BOARD_ROWS[oppositeRowIndex], latestColumn],
+      ];
+    }
+  }
+
+  return [];
+}
+
 function rebuildTargetCandidates(state) {
   state.targetCandidates.length = 0;
   state.targetStack.length = 0;
+
+  getAxisExtensionCandidates(state).forEach(([row, column]) => {
+    addTargetCandidate(state, row, column);
+  });
+
   state.unsunkHits.forEach(([row, column]) => {
     getNeighbors(row, column).forEach(([neighborRow, neighborColumn]) => {
-      if (
-        state.visitedCoordinates.some(
-          ([visitedRow, visitedColumn]) =>
-            visitedRow === neighborRow && visitedColumn === neighborColumn,
-        )
-      ) {
-        return;
-      }
-      if (
-        state.targetCandidates.some(
-          ([candidateRow, candidateColumn]) =>
-            candidateRow === neighborRow && candidateColumn === neighborColumn,
-        )
-      ) {
-        return;
-      }
-      state.targetCandidates.push([neighborRow, neighborColumn]);
+      addTargetCandidate(state, neighborRow, neighborColumn);
     });
   });
 }
@@ -189,7 +255,9 @@ export function chooseNextShot(stateOrVisited, visitedOrRandom) {
 
   if (availableTargetCandidates.length > 0) {
     const [row, column] = state.targetCandidates.shift();
-    state.targetStack.splice(0, 1);
+    if (state.targetStack !== state.targetCandidates) {
+      state.targetStack.splice(0, 1);
+    }
     state.visitedCoordinates.push([row, column]);
     return [row, column];
   }

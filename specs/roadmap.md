@@ -112,12 +112,12 @@ The roadmap follows [TODO.md](../TODO.md) from core behavior through multiplayer
 
 ## Phase 13: Complete Testing and Quality Gates
 
-- [ ] Isolate Jest fixtures in `beforeEach`.
-- [ ] Add deterministic AI, overlap, sink, and turn-transition tests.
-- [ ] Configure Jest or ESLint globals for test files.
-- [ ] Verify mobile layout and interactions at 375x812 and 390x844.
-- [ ] Run tests, build, lint, and formatting checks.
-- [ ] Capture final desktop and mobile screenshots across the redesigned game states.
+- [x] Isolate Jest fixtures in `beforeEach`.
+- [x] Add deterministic AI, overlap, sink, and turn-transition tests.
+- [x] Configure Jest or ESLint globals for test files.
+- [x] Verify mobile layout and interactions at 375x812 and 390x844.
+- [x] Run tests, build, lint, and formatting checks.
+- [x] Capture final desktop and mobile screenshots across the redesigned game states.
 
 **Exit check:** Automated tests and production build pass for the supported flows, and the visual redesign remains consistent in all major states.
 
