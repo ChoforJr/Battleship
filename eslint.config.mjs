@@ -8,7 +8,16 @@ export default [
   pluginJs.configs.recommended,
   eslintConfigPrettier,
   {
-    files: ["scripts/**/*.mjs"],
+    files: ["src/**/*.test.js"],
+    languageOptions: { globals: { ...globals.jest, ...globals.node } },
+  },
+  {
+    files: [
+      "*.cjs",
+      "scripts/**/*.{js,mjs,cjs}",
+      "tests/**/*.{js,mjs}",
+      "playwright.config.js",
+    ],
     languageOptions: { globals: globals.node },
   },
 ];

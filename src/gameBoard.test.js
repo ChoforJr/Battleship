@@ -88,4 +88,74 @@ describe("gameBoard", () => {
     expect(fleet.every((fleetShip) => fleetShip.notAdded)).toBe(true);
     expect(board.gameBoard.A[0]).toEqual(expect.any(Number));
   });
+
+  test("allows adjacent ships and tracks each ship's sink independently", () => {
+    const adjacentPatrolBoat = ship(2, "Patrol Boat 1");
+    const adjacentDestroyer = ship(3, "Destroyer 1");
+    expect(board.addShip(adjacentPatrolBoat, "A", 0, "right")).toBe("Added");
+    expect(board.addShip(adjacentDestroyer, "C", 0, "right")).toBe("Added");
+    expect(board.addedCoords).toHaveLength(5);
+    expect(adjacentPatrolBoat.notAdded).toBe(false);
+    expect(adjacentDestroyer.notAdded).toBe(false);
+
+    expect(board.receiveAttack("A", 0)).toBe("hit");
+    expect(board.receiveAttack("B", 0)).toBe("hit");
+    expect(adjacentPatrolBoat.isSunk()).toBe(true);
+    expect(adjacentDestroyer.isSunk()).toBe(false);
+    expect(board.anotherShipSunk).toHaveLength(1);
+    expect(board.lastAttack()).toEqual(
+      expect.objectContaining({
+        row: "B",
+        column: 0,
+        result: "hit",
+        sunk: true,
+      }),
+    );
+
+    expect(board.receiveAttack("C", 0)).toBe("hit");
+    expect(board.receiveAttack("D", 0)).toBe("hit");
+    expect(adjacentDestroyer.isSunk()).toBe(false);
+    expect(board.anotherShipSunk).toHaveLength(1);
+    expect(board.receiveAttack("E", 0)).toBe("hit");
+    expect(adjacentDestroyer.isSunk()).toBe(true);
+    expect(board.anotherShipSunk).toHaveLength(2);
+  });
+
+  test("repeated attacks do not re-hit ships or change sink counts", () => {
+    const repeatPatrolBoat = ship(2, "Patrol Boat 1");
+    expect(board.addShip(repeatPatrolBoat, "A", 0, "right")).toBe("Added");
+    expect(board.receiveAttack("A", 0)).toBe("hit");
+    expect(board.receiveAttack("A", 0)).toBe("Already visited");
+    expect(repeatPatrolBoat.hit()).toBe(2);
+    expect(board.visitedCoord).toEqual([["A", 0]]);
+
+    expect(board.receiveAttack("B", 0)).toBe("hit");
+    expect(repeatPatrolBoat.isSunk()).toBe(true);
+    expect(board.anotherShipSunk).toHaveLength(1);
+    expect(board.receiveAttack("B", 0)).toBe("Already visited");
+    expect(repeatPatrolBoat.isSunk()).toBe(true);
+    expect(board.anotherShipSunk).toHaveLength(1);
+    expect(board.visitedCoord).toEqual([
+      ["A", 0],
+      ["B", 0],
+    ]);
+  });
+
+  test("clearBoard resets ships and attack history between matches", () => {
+    const fleet = createFleet();
+    expect(board.addShip(fleet[0], "A", 0, "right")).toBe("Added");
+    expect(board.receiveAttack("A", 0)).toBe("hit");
+    expect(board.receiveAttack("B", 0)).toBe("hit");
+    expect(fleet[0].isSunk()).toBe(true);
+    expect(board.anotherShipSunk).toHaveLength(1);
+
+    board.clearBoard(fleet);
+
+    expect(board.visitedCoord).toEqual([]);
+    expect(board.anotherShipSunk).toEqual([]);
+    expect(board.lastAttack()).toBeNull();
+    expect(board.addedCoords).toEqual([]);
+    expect(fleet[0].isSunk()).toBe(false);
+    expect(fleet[0].notAdded).toBe(true);
+  });
 });

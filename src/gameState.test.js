@@ -166,4 +166,25 @@ describe("game state", () => {
     expect(gameState.turn).toBeNull();
     expect(gameState.winner).toBe("Player 2");
   });
+
+  test("completes placement for player two after the handoff", () => {
+    const gameState = createGameState(GAME_MODES.PASS_AND_PLAY);
+    expect(enterPrivacyHandoff(gameState, "Player 2")).toBe(true);
+    expect(beginBattle(gameState)).toBe(false);
+    expect(completePrivacyHandoff(gameState)).toBe(true);
+
+    expect(gameState.phase).toBe(GAME_PHASES.PLACEMENT);
+    expect(gameState.placementPlayer).toBe("player-two");
+    expect(beginBattle(gameState)).toBe(true);
+    expect(gameState.turn).toBe(GAME_TURNS.PLAYER);
+  });
+
+  test("mode changes clear a completed winner", () => {
+    const gameState = createGameState(GAME_MODES.PASS_AND_PLAY);
+    endGame(gameState, "Player 2");
+
+    expect(setGameMode(gameState, GAME_MODES.PASS_AND_PLAY)).toBe(true);
+    expect(gameState.winner).toBeUndefined();
+    expect(gameState.phase).toBe(GAME_PHASES.PLACEMENT);
+  });
 });
