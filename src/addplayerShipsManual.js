@@ -21,6 +21,7 @@ export function addplayerShipsManual(
   const buttons = [];
   for (const control of manualControls) {
     const button = requireElement(control.button);
+    button.setAttribute("aria-label", `Select ${control.name} to place`);
     buttons.push({ button, name: control.name });
 
     const getAvailableShip = () => {

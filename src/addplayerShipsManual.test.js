@@ -8,6 +8,10 @@ const originalDocument = globalThis.document;
 function createButton() {
   const listeners = {};
   return {
+    attributes: {},
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    },
     addEventListener(eventName, listener) {
       listeners[eventName] = listener;
     },
@@ -56,6 +60,9 @@ describe("addplayerShipsManual", () => {
       "Patrol Boat 1",
     );
     expect(selected).toHaveBeenCalledWith("Patrol Boat", fleet[0]);
+    expect(controls.get(".addPatrolBoat").attributes["aria-label"]).toBe(
+      "Select Patrol Boat to place",
+    );
   });
 
   test("disables a ship type when its remaining fleet quota is empty", () => {

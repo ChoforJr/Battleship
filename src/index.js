@@ -6,6 +6,7 @@ import {
   createOwnBoard,
   renderFleetOnBoard,
   renderShotsOnBoard,
+  updateBoardCellState,
 } from "./createBoards.js";
 import { addplayerShipsManual } from "./addplayerShipsManual.js";
 import { addShipToCompBoard } from "./addShipToCompBoard.js";
@@ -211,6 +212,7 @@ function commitPlacement(row, column, direction) {
   for (const [shipRow, shipColumn] of active.board.recentlyAddedCoords) {
     requireElement(`.${shipRow}${shipColumn}player`).style.backgroundColor =
       "black";
+    updateBoardCellState(shipRow, shipColumn, ".playerBoard", "ship");
   }
   updateManualShipButtons();
   gameStatus.textContent = `${fleetShip.name} placed`;
@@ -549,6 +551,10 @@ rotateShipButton.addEventListener("click", () => {
   rotateDirection = rotateDirection === "right" ? "down" : "right";
   rotateShipButton.textContent =
     rotateDirection === "right" ? "Rotate: Horizontal" : "Rotate: Vertical";
+  rotateShipButton.setAttribute(
+    "aria-label",
+    `Rotate ship ${rotateDirection === "right" ? "horizontally" : "vertically"}`,
+  );
   const placement = touchInteraction.getPlacement();
   if (placement?.ship) {
     touchInteraction.setPlacement({

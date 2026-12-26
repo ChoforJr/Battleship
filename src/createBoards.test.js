@@ -17,8 +17,24 @@ function createBoardElement() {
     replaceChildren() {
       this.children = [];
     },
+    setAttribute(name, value) {
+      this[name] = value;
+    },
+    addEventListener(eventName, listener) {
+      this.listeners ||= {};
+      this.listeners[eventName] = listener;
+    },
     appendChild(button) {
       this.children.push(button);
+    },
+    querySelectorAll(selector) {
+      if (selector === "button") return this.children;
+      if (selector === ".pendingShot") {
+        return this.children.filter((button) =>
+          button.classList.contains("pendingShot"),
+        );
+      }
+      return [];
     },
     querySelector(selector) {
       return this.children.find((button) =>
@@ -33,7 +49,11 @@ function createButton() {
   const listeners = {};
   const classes = new Set();
   return {
+    dataset: {},
     style: {},
+    setAttribute(name, value) {
+      this[name] = value;
+    },
     classList: {
       add: (name) => classes.add(name),
       remove: (name) => classes.delete(name),
@@ -45,6 +65,7 @@ function createButton() {
     click() {
       listeners.click();
     },
+    focus() {},
   };
 }
 
@@ -78,12 +99,13 @@ describe("createComputerBoard", () => {
       mode: GAME_MODES.PASS_AND_PLAY,
     };
     const onPassTurn = jest.fn();
+    const gameStatus = { textContent: "" };
 
     createComputerBoard(
       target,
       { textContent: "0" },
       gameState,
-      { textContent: "" },
+      gameStatus,
       { textContent: "" },
       () => {},
       onPassTurn,
@@ -96,12 +118,24 @@ describe("createComputerBoard", () => {
     );
 
     expect(board.classList.contains("attackBoard")).toBe(true);
+    expect(board["aria-label"]).toBe("Opponent board targets");
+    expect(board.children).toHaveLength(100);
+    expect(board.children[0].tabIndex).toBe(0);
+    expect(board.children.slice(1).every((cell) => cell.tabIndex === -1)).toBe(
+      true,
+    );
+    expect(board.children[0]["aria-label"]).toBe(
+      "Opponent board, A 0, not targeted",
+    );
     board.children[0].click();
 
     expect(target.receiveAttack).toHaveBeenCalledWith("A", 0);
     expect(attackingPlayer.recordShot).toHaveBeenCalledWith("A", 0, "miss");
     expect(onPassTurn).toHaveBeenCalledWith("Player 1");
     expect(board.children[0].style.backgroundColor).toBe("white");
+    expect(gameStatus.textContent).toBe("Player 2: Miss at A 0");
+    expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, miss");
+    expect(gameState.mode).toBe(GAME_MODES.PASS_AND_PLAY);
   });
 
   test("records hit feedback and sunk ships when attacking", () => {
@@ -133,6 +167,7 @@ describe("createComputerBoard", () => {
 
     expect(board.children[0].style.backgroundColor).toBe("red");
     expect(sunkCounter.textContent).toBe("1");
+    expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, hit");
   });
 
   test("requires a second tap on the selected cell to fire on touch", () => {
@@ -207,5 +242,7 @@ describe("renderShotsOnBoard", () => {
 
     expect(board.children[0].style.backgroundColor).toBe("red");
     expect(board.children[12].style.backgroundColor).toBe("white");
+    expect(board.children[0]["aria-label"]).toBe("Opponent board, A 0, hit");
+    expect(board.children[12]["aria-label"]).toBe("Opponent board, B 2, miss");
   });
 });

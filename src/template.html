@@ -25,13 +25,33 @@
             </select>
           </div>
           <h2>Add Ships</h2>
-          <button class="random">Random</button>
-          <button class="clearBoard" type="button">Clear Board</button>
-          <button class="rotateShip" type="button">Rotate Ship</button>
+          <button
+            class="random"
+            type="button"
+            aria-label="Place remaining ships randomly"
+          >
+            Random
+          </button>
+          <button
+            class="clearBoard"
+            type="button"
+            aria-label="Clear all placed ships"
+          >
+            Clear Board
+          </button>
+          <button
+            class="rotateShip"
+            type="button"
+            aria-label="Rotate ship horizontally"
+          >
+            Rotate Ship
+          </button>
           <p class="placementHelp">
-            Drag a ship to the board, or select it and tap a board cell.
+            Drag a ship to the board, or select it and choose a cell. Keyboard:
+            focus the board, use arrow keys to move, then Enter or Space to
+            place.
           </p>
-          <div class="shipPalette" aria-label="Available ships">
+          <div class="shipPalette" role="group" aria-label="Available ships">
             <button class="addPatrolBoat" type="button" draggable="true">
               Patrol Boat
             </button>
@@ -105,7 +125,14 @@
             Reveal my board
           </button>
         </div>
-        <div class="gameState">Add all 10 ships to Begin the Game</div>
+        <div
+          class="gameState"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          Add all 10 ships to Begin the Game
+        </div>
         <div class="condition">
           Condition: <span class="conditionSpace">No Winner</span>
         </div>
@@ -138,12 +165,13 @@
               <div class="playerBoard"></div>
             </div>
           </div>
-          <h3 class="playerBoardTitle">Player Board</h3>
+          <h3 class="playerBoardTitle" id="playerBoardTitle">Player Board</h3>
           <h3>Ships Sunk: <span class="sunkShipCounterPl">0</span></h3>
         </div>
         <div class="computerSpace">
           <p class="attackHelp">
-            Touch: tap a target twice to fire. Mouse: click once.
+            Touch: tap a target twice to fire. Mouse: click once. Keyboard:
+            focus the target board, use arrow keys to move, then Enter or Space.
           </p>
           <div class="boardFrame">
             <div class="letterGuide">
@@ -173,7 +201,9 @@
               <div class="computerBoard"></div>
             </div>
           </div>
-          <h3 class="computerBoardTitle">Computer Board</h3>
+          <h3 class="computerBoardTitle" id="computerBoardTitle">
+            Computer Board
+          </h3>
           <h3>Ships Sunk: <span class="sunkShipCounterComp">0</span></h3>
         </div>
       </div>

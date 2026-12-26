@@ -49,6 +49,8 @@ describe("requireElement", () => {
     expect(template).toContain('class="rotateShip"');
     expect(template).toContain('class="shipPalette"');
     expect(template).toContain("Touch: tap a target twice to fire");
+    expect(template).toContain("arrow keys to move");
+    expect(template).toContain("Enter or Space");
     expect(template).not.toContain('class="confirmPlacement"');
     expect(template).not.toContain('class="confirmShot"');
   });
@@ -64,9 +66,11 @@ describe("requireElement", () => {
   test("board titles can be updated for local players", () => {
     const template = readFileSync("src/template.html", "utf8");
 
-    expect(template).toContain('class="playerBoardTitle">Player Board</h3>');
     expect(template).toContain(
-      'class="computerBoardTitle">Computer Board</h3>',
+      'class="playerBoardTitle" id="playerBoardTitle">Player Board</h3>',
+    );
+    expect(template).toMatch(
+      /class="computerBoardTitle" id="computerBoardTitle">\s*Computer Board\s*<\/h3>/,
     );
   });
 
@@ -76,5 +80,14 @@ describe("requireElement", () => {
     expect(template).not.toContain("No shots received");
     expect(template).not.toContain("playerShotHistory");
     expect(template).not.toContain("computerShotHistory");
+  });
+
+  test("provides polite status announcements and named game controls", () => {
+    const template = readFileSync("src/template.html", "utf8");
+
+    expect(template).toMatch(/role="status"\s+aria-live="polite"/);
+    expect(template).toContain('aria-label="Place remaining ships randomly"');
+    expect(template).toContain('aria-label="Clear all placed ships"');
+    expect(template).toContain('aria-label="Rotate ship horizontally"');
   });
 });
